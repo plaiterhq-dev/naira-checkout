@@ -1,26 +1,183 @@
 @import "tailwindcss";
 
+/* Dark, warm palette from the design reference. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #1d1c1a; /* page */
+  --side: #201f1d; /* sidebar, raised surfaces */
+  --card: #232220; /* cards, inputs */
+  --ink: #e7e6e4; /* main text, primary button */
+  --muted: #aca9a3; /* secondary text */
+  --faint: #706d66; /* hints, placeholders */
+  --line: rgb(255 255 255 / 0.06);
+  --green: #16b17f;
+  --purple: #8a57cd;
+  --red: #e5735f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-paper: var(--paper);
+  --color-side: var(--side);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-green: var(--green);
+  --color-purple: var(--purple);
+  --color-red: var(--red);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-instrument);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-feature-settings: "tnum" 1;
+  color-scheme: dark;
+}
+
+::placeholder {
+  color: var(--faint);
+}
+
+/* Big figures in the stat grid, as in the reference. */
+.figure {
+  font-family: var(--font-instrument), Georgia, serif;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* Wallet picker: match the app. */
+.wallet-adapter-modal,
+.wallet-adapter-modal * {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+.wallet-adapter-modal-wrapper {
+  background: var(--side);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.wallet-adapter-modal-title {
+  color: var(--ink);
+  font-weight: 500;
+}
+.wallet-adapter-modal-list .wallet-adapter-button {
+  font-weight: 500;
+}
+.wallet-adapter-modal-button-close {
+  background: var(--card);
+}
+
+/* The paid moment: an iridescent glow sweeps across, the checkout blurs out and the receipt sharpens in.
+   Colours come from the logo's orb (orange, gold) and the app's purple and green. */
+.glow-host {
+  position: relative;
+  isolation: isolate;
+}
+.glow-sweep {
+  position: absolute;
+  inset: -8% -6%;
+  z-index: 10;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(38% 55% at 18% 45%, rgb(255 122 26 / 0.85), transparent 70%),
+    radial-gradient(34% 50% at 42% 62%, rgb(138 87 205 / 0.9), transparent 70%),
+    radial-gradient(34% 52% at 66% 38%, rgb(22 177 127 / 0.75), transparent 70%),
+    radial-gradient(30% 46% at 88% 58%, rgb(255 200 87 / 0.8), transparent 70%);
+  filter: blur(42px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: glow-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.glow-sweep.glow-pill {
+  inset: -30% -10%;
+  filter: blur(18px);
+  animation-duration: 1.3s;
+}
+@keyframes glow-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-18%) scale(0.92);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  65% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(18%) scale(1.04);
+  }
+}
+.morph-out {
+  animation: morph-out 0.42s ease-in forwards;
+}
+@keyframes morph-out {
+  to {
+    filter: blur(14px);
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+}
+.morph-in {
+  animation: morph-in 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes morph-in {
+  from {
+    filter: blur(14px);
+    opacity: 0.3;
+    transform: scale(0.985);
+  }
+}
+.pop-in {
+  animation: pop-in 0.5s 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+.pill-in {
+  animation: pill-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+.pill-out {
+  animation: pill-out 0.3s ease-in forwards;
+}
+@keyframes pill-out {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow-sweep {
+    display: none;
+  }
+  .morph-out {
+    animation: none;
+  }
+  .morph-in,
+  .pop-in,
+  .pill-in,
+  .pill-out {
+    animation-name: fade;
+    filter: none;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 }
