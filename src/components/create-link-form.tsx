@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { rememberSeller, saveLink } from "@/lib/recent-links";
-import { computeQuote, MARKUP_MAX_PCT } from "@/lib/quote";
+import { useEffect, useState } from "react";
+import { ASSETS, CURRENCIES, formatAsset, type AssetCode, type CurrencyCode } from "@/lib/currencies";
+import { MARKUP_MAX_PCT } from "@/lib/quote";
+import { useMerchant } from "./merchant";
+import { linksChanged } from "./seller-shell";
 import { button, Card, field, IconRate, IconTag, IconWallet, Stat, StatGrid } from "./ui";
 
-type Rate = { ngnPerUsdc: number; updatedAt: number };
+type Prices = Record<AssetCode, { fiat: number; usd: number; updatedAt: number }>;
 
 const n = (v: number, d = 2) => new Intl.NumberFormat("en-NG", { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 const groupDigits = (s: string) => {
@@ -15,30 +17,57 @@ const groupDigits = (s: string) => {
 };
 
 export function CreateLinkForm() {
-  const [seller, setSeller] = useState("");
+  const { merchant } = useMerchant();
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
-  const [markupOn, setMarkupOn] = useState(false);
-  const [markupPct, setMarkupPct] = useState("3");
-  const [rate, setRate] = useState<Rate | null>(null);
+  const [currency, setCurrency] = useState<CurrencyCode>(merchant?.currency ?? "NGN");
+  const [markupOn, setMarkupOn] = useState((merchant?.markup_pct ?? 0) > 0);
+  const [markupPct, setMarkupPct] = useState(String(merchant?.markup_pct || 3));
+  const [prices, setPrices] = useState<{ currency: CurrencyCode; p: Prices } | null>(null);
+  const [ngn, setNgn] = useState<Prices | null>(null);
   const [rateError, setRateError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
 
+  // Naira prices, to show what the merchant receives after conversion.
   useEffect(() => {
-    fetch("/api/rate")
+    let live = true;
+    fetch("/api/rate?currency=NGN")
       .then((r) => r.json())
-      .then((d) => (d.error ? setRateError(d.error) : setRate(d)))
-      .catch(() => setRateError("Couldn't load the naira rate."));
+      .then((d) => live && d.prices && setNgn(d.prices))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, []);
 
-  const priceNgn = Number(price.replace(/,/g, ""));
-  const preview = useMemo(() => {
-    if (!rate || !(priceNgn > 0)) return null;
-    return computeQuote(priceNgn, rate.ngnPerUsdc, { enabled: markupOn, pct: Number(markupPct) });
-  }, [rate, priceNgn, markupOn, markupPct]);
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/rate?currency=${currency}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (!live) return;
+        if (d.error) setRateError(d.error);
+        else {
+          setRateError("");
+          setPrices({ currency, p: d.prices });
+        }
+      })
+      .catch(() => live && setRateError("Couldn't load Coingecko's rates."));
+    return () => {
+      live = false;
+    };
+  }, [currency]);
+
+  const p = prices?.currency === currency ? prices.p : null;
+  const amount = Number(price.replace(/,/g, ""));
+  const pct = markupOn ? Math.min(MARKUP_MAX_PCT, Math.max(0, Number(markupPct) || 0)) : 0;
+  const total = amount > 0 ? amount * (1 + pct / 100) : 0;
+  const pay = (a: AssetCode) => (p && total > 0 ? Math.ceil((total / p[a].fiat) * 10 ** (ASSETS[a].stable ? 2 : 6)) / 10 ** (ASSETS[a].stable ? 2 : 6) : 0);
+  const sym = CURRENCIES[currency].symbol;
+  const naira = currency === "NGN" ? total : p && ngn ? total * (ngn.USDC.fiat / p.USDC.fiat) : 0;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,18 +76,19 @@ export function CreateLinkForm() {
     setLink("");
     setCopied(false);
     try {
-      const res = await fetch("/api/links", {
+      const res = await fetch("/api/checkouts", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ seller, title, priceNgn, markup: { enabled: markupOn, pct: Number(markupPct) } }),
+        body: JSON.stringify({ title, amount, currency, markup_pct: pct }),
       });
       const d = await res.json();
       if (!res.ok) setError(d.error ?? "Something went wrong.");
       else {
         setLink(d.url);
-        saveLink({ url: d.url, title: d.terms.title, priceNgn: d.terms.priceNgn, createdAt: d.terms.createdAt });
-        rememberSeller(d.terms.seller);
+        linksChanged();
       }
+    } catch {
+      setError("Network error. Try again.");
     } finally {
       setBusy(false);
     }
@@ -67,14 +97,14 @@ export function CreateLinkForm() {
   return (
     <form onSubmit={submit} className="space-y-8">
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className="block space-y-2">
+        <label className="block space-y-2 sm:col-span-2">
           <span className="text-[15px] text-muted">What is it for?</span>
           <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Logo design" />
         </label>
         <label className="block space-y-2">
-          <span className="text-[15px] text-muted">Price in naira</span>
+          <span className="text-[15px] text-muted">Price</span>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-faint">₦</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-faint">{sym}</span>
             <input
               className={`${field} pl-8`}
               inputMode="decimal"
@@ -84,16 +114,15 @@ export function CreateLinkForm() {
             />
           </div>
         </label>
-        <label className="block space-y-2 sm:col-span-2">
-          <span className="text-[15px] text-muted">Your Solana wallet</span>
-          <input
-            className={field}
-            value={seller}
-            onChange={(e) => setSeller(e.target.value)}
-            placeholder="Where the USDC goes"
-            spellCheck={false}
-            autoComplete="off"
-          />
+        <label className="block space-y-2">
+          <span className="text-[15px] text-muted">Currency</span>
+          <select className={field} value={currency} onChange={(e) => setCurrency(e.target.value as CurrencyCode)}>
+            {(Object.keys(CURRENCIES) as CurrencyCode[]).map((c) => (
+              <option key={c} value={c}>
+                {CURRENCIES[c].name} ({c})
+              </option>
+            ))}
+          </select>
         </label>
       </div>
 
@@ -101,9 +130,7 @@ export function CreateLinkForm() {
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-[15px]">Add a markup</div>
-            <div className="text-[13px] text-faint">
-              Covers the gap between the Coingecko rate and the rate you sell USDC at.
-            </div>
+            <div className="text-[13px] text-faint">Adds a little to the price to cover the conversion fee, so you keep your full price.</div>
           </div>
           <button
             type="button"
@@ -113,9 +140,7 @@ export function CreateLinkForm() {
             onClick={() => setMarkupOn(!markupOn)}
             className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${markupOn ? "bg-green" : "bg-card border border-line"}`}
           >
-            <span
-              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-ink transition-transform ${markupOn ? "translate-x-5" : ""}`}
-            />
+            <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-ink transition-transform ${markupOn ? "translate-x-5" : ""}`} />
           </button>
         </div>
         {markupOn && (
@@ -143,20 +168,15 @@ export function CreateLinkForm() {
         )}
       </div>
 
-      <Card title="What your buyer sees" info="Rates come from Coingecko and are fixed for 10 minutes when the buyer opens the link.">
+      <Card title="What happens when they pay" info="Estimates at Coingecko's live rates. The buyer's exact amount is set when they pick a coin.">
         {rateError ? (
           <p className="p-6 text-[15px] text-red">{rateError}</p>
         ) : (
           <StatGrid>
-            <Stat icon={<IconTag />} label="Price" value={priceNgn > 0 ? n(priceNgn, 0) : "0"} sup="₦" sub="Your naira price" />
-            <Stat icon={<IconRate />} label="Coingecko rate" value={rate ? n(rate.ngnPerUsdc) : "…"} sup="₦" sub="per USDC, live" />
-            <Stat
-              icon={<IconRate />}
-              label="Markup"
-              value={`${preview ? n(preview.markupPct, preview.markupPct % 1 ? 1 : 0) : markupOn ? markupPct || "0" : "0"}%`}
-              sub={preview && preview.markupPct > 0 ? `+${n(preview.markupUsdc)} USDC` : "Off"}
-            />
-            <Stat icon={<IconWallet />} label="You receive" value={preview ? n(preview.totalUsdc) : "0.00"} sub="USDC, about" />
+            <Stat icon={<IconTag />} label="Price" value={amount > 0 ? n(total, total % 1 ? 2 : 0) : "0"} sup={sym} sub={pct > 0 ? `Incl. ${n(pct, pct % 1 ? 1 : 0)}% markup` : "Your price"} />
+            <Stat icon={<IconRate />} label="You get" value={naira > 0 ? n(naira, 0) : "0"} sup="₦" sub={currency === "NGN" ? "In your bank" : "About, in your bank"} />
+            <Stat icon={<IconWallet />} label="Buyer pays about" value={n(pay("USDC"))} sub="USDC or USDT" />
+            <Stat icon={<IconWallet />} label="Or in SOL" value={pay("SOL") ? formatAsset(pay("SOL"), "SOL").replace(" SOL", "") : "0"} sub={p ? `${sym}${n(p.SOL.fiat, 0)} per SOL, Coingecko` : "SOL"} />
           </StatGrid>
         )}
       </Card>
@@ -166,27 +186,31 @@ export function CreateLinkForm() {
       {link ? (
         <div className="rounded-2xl border border-line bg-side p-5 space-y-4">
           <div className="text-[15px]">
-            Your link is ready <span className="text-faint">· the buyer gets a fresh rate, held for 10 minutes</span>
+            Your link is ready <span className="text-faint">· send it to your customer</span>
           </div>
           <p className="text-[13px] text-faint break-all">{link}</p>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}
-              className={button.primary}
-            >
+            <button type="button" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))} className={button.primary}>
               {copied ? "Copied" : "Copy link"}
             </button>
             <a href={link} className={button.ghost}>
               Open checkout
             </a>
-            <button type="button" onClick={() => setLink("")} className={button.ghost}>
+            <button
+              type="button"
+              onClick={() => {
+                setLink("");
+                setTitle("");
+                setPrice("");
+              }}
+              className={button.ghost}
+            >
               Make another
             </button>
           </div>
         </div>
       ) : (
-        <button disabled={busy} className={`${button.primary} w-full h-12`}>
+        <button disabled={busy || !title.trim() || !(amount > 0)} className={`${button.primary} w-full h-12`}>
           {busy ? "Creating…" : "Create payment link"}
         </button>
       )}

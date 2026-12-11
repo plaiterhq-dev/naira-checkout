@@ -6,8 +6,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
-  title: "Naira checkout",
-  description: "Price in naira, get paid in USDC on Solana, with the rate on the receipt.",
+  title: { default: "Checkout", template: "%s · Checkout" },
+  description: "Take USDC, USDT or SOL on Solana for prices in your own currency, at Coingecko's live rate, by link, store or API.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

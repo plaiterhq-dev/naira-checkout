@@ -3,18 +3,15 @@
 import { IconCheck } from "./ui";
 
 export type Sending = {
-  signature: string;
-  usdc: number;
-  seller: string;
+  /** What is being sent, e.g. "112.12 USDC". */
+  label: string;
+  /** Who it's going to, e.g. the store's name. */
+  to: string;
+  /** Where "View" goes once sent: the receipt. */
+  href: string;
   image: string | null;
   state: "sending" | "sent" | "leaving";
 };
-
-const usdc = (v: number) =>
-  new Intl.NumberFormat("en-NG", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(v);
 
 /** A floating status pill: "Sending … USDC" with a spinner while Solana confirms, then a glow sweep into "Sent". */
 export function PayPill({ s }: { s: Sending }) {
@@ -50,16 +47,16 @@ export function PayPill({ s }: { s: Sending }) {
           className={`relative flex-1 leading-tight ${sent ? "morph-in" : ""}`}
         >
           <span className="block text-[15px]">
-            {sent ? "Sent" : "Sending"} {usdc(s.usdc)} USDC
+            {sent ? "Sent" : "Sending"} {s.label}
           </span>
           <span className="block text-[13px] text-faint">
-            To {s.seller.slice(0, 4)}…{s.seller.slice(-4)}
+            To {s.to}
           </span>
         </span>
 
         {sent ? (
           <a
-            href={`/r/${s.signature}`}
+            href={s.href}
             className="relative morph-in h-10 px-4 grid place-items-center rounded-full bg-white/8 text-[14px] hover:bg-white/12"
           >
             View

@@ -1,111 +1,61 @@
 import "server-only";
+import { ASSETS, CURRENCIES, type AssetCode, type CurrencyCode } from "./currencies";
 
-const BASE = "https://pro-api.coingecko.com/api/v3";
+// Paid plans use the pro host; free Demo keys (COINGECKO_PLAN=demo) use the public one.
+const demo = () => process.env.COINGECKO_PLAN === "demo";
 
 async function cg<T>(path: string, revalidate = 30): Promise<T> {
   const key = process.env.COINGECKO_API_KEY;
   if (!key) throw new Error("COINGECKO_API_KEY is missing from .env");
-  const res = await fetch(`${BASE}${path}`, {
-    headers: { "x-cg-pro-api-key": key, accept: "application/json" },
+  const base = demo() ? "https://api.coingecko.com/api/v3" : "https://pro-api.coingecko.com/api/v3";
+  const res = await fetch(`${base}${path}`, {
+    headers: { [demo() ? "x-cg-demo-api-key" : "x-cg-pro-api-key"]: key, accept: "application/json" },
     next: { revalidate },
   });
   if (!res.ok) throw new Error(`Coingecko ${res.status} on ${path.split("?")[0]}`);
   return res.json() as Promise<T>;
 }
 
-export type NgnRate = {
-  /** Naira for one USDC, from Coingecko. */
-  ngnPerUsdc: number;
-  /** Unix seconds when Coingecko last updated the price. */
+export type AssetPrice = {
+  /** Price of one coin in the merchant's currency. */
+  fiat: number;
+  /** Price of one coin in US dollars (for the stablecoin peg check). */
+  usd: number;
+  /** Unix seconds when Coingecko last updated it. */
   updatedAt: number;
 };
 
-export async function getNgnRate(): Promise<NgnRate> {
-  const data = await cg<{ "usd-coin": { ngn: number; last_updated_at: number } }>(
-    "/simple/price?ids=usd-coin&vs_currencies=ngn&include_last_updated_at=true",
+/** USDC, USDT and SOL priced in one currency, in a single Coingecko call. */
+export async function getAssetPrices(currency: CurrencyCode): Promise<Record<AssetCode, AssetPrice>> {
+  const ids = Object.values(ASSETS).map((a) => a.cg).join(",");
+  const vs = CURRENCIES[currency].cg;
+  const data = await cg<Record<string, Record<string, number>>>(
+    `/simple/price?ids=${ids}&vs_currencies=${vs === "usd" ? "usd" : `${vs},usd`}&include_last_updated_at=true`,
   );
-  const r = data["usd-coin"];
-  if (!r?.ngn) throw new Error("Coingecko returned no naira rate");
-  return { ngnPerUsdc: r.ngn, updatedAt: r.last_updated_at };
-}
-
-export type TokenMarket = { usd: number; reserveUsd: number; volume24hUsd: number };
-
-/** Prices for Solana token mints, long-tail tokens included (Coingecko onchain data). */
-export async function getSolanaTokenPrices(mints: string[]): Promise<Record<string, TokenMarket>> {
-  const out: Record<string, TokenMarket> = {};
-  for (let i = 0; i < mints.length; i += 30) {
-    const chunk = mints.slice(i, i + 30);
-    const data = await cg<{
-      data: {
-        attributes: {
-          token_prices: Record<string, string | null>;
-          total_reserve_in_usd?: Record<string, string | null>;
-          h24_volume_usd?: Record<string, string | null>;
-        };
-      };
-    }>(
-      `/onchain/simple/networks/solana/token_price/${chunk.join(",")}?include_total_reserve_in_usd=true&include_24hr_vol=true`,
-    );
-    const a = data.data.attributes;
-    for (const [mint, price] of Object.entries(a.token_prices)) {
-      if (!price) continue;
-      out[mint] = {
-        usd: Number(price),
-        reserveUsd: Number(a.total_reserve_in_usd?.[mint] ?? 0),
-        volume24hUsd: Number(a.h24_volume_usd?.[mint] ?? 0),
-      };
-    }
+  const out = {} as Record<AssetCode, AssetPrice>;
+  for (const [code, a] of Object.entries(ASSETS) as [AssetCode, (typeof ASSETS)[AssetCode]][]) {
+    const r = data[a.cg];
+    if (!r?.[vs] || !r.usd) throw new Error(`Coingecko returned no ${code} price in ${currency}`);
+    out[code] = { fiat: r[vs], usd: r.usd, updatedAt: r.last_updated_at };
   }
   return out;
 }
 
-export type TokenInfo = TokenMarket & { name: string; symbol: string; image: string | null; decimals: number };
-
-/** Name, logo, price, liquidity and volume for Solana mints, from Coingecko onchain data. */
-export async function getSolanaTokenInfo(mints: string[]): Promise<Record<string, TokenInfo>> {
-  const out: Record<string, TokenInfo> = {};
-  const chunks: string[][] = [];
-  for (let i = 0; i < mints.length; i += 30) chunks.push(mints.slice(i, i + 30));
-  const results = await Promise.all(
-    chunks.map((chunk) =>
-      cg<{
-        data: {
-          attributes: {
-            address: string;
-            name: string;
-            symbol: string;
-            decimals: number;
-            image_url: string | null;
-            price_usd: string | null;
-            total_reserve_in_usd: string | null;
-            volume_usd: { h24: string | null } | null;
-          };
-        }[];
-      }>(`/onchain/networks/solana/tokens/multi/${chunk.join(",")}`, 60),
-    ),
-  );
-  for (const r of results) {
-    for (const { attributes: a } of r.data) {
-      if (!a.price_usd) continue;
-      out[a.address] = {
-        name: a.name,
-        symbol: a.symbol,
-        image: a.image_url && a.image_url !== "missing.png" ? a.image_url : null,
-        decimals: a.decimals,
-        usd: Number(a.price_usd),
-        reserveUsd: Number(a.total_reserve_in_usd ?? 0),
-        volume24hUsd: Number(a.volume_usd?.h24 ?? 0),
-      };
-    }
+/** Coin logos from Coingecko, for the coin picker. Cached for a day. */
+export async function getAssetImages(): Promise<Record<AssetCode, string | null>> {
+  const ids = Object.values(ASSETS).map((a) => a.cg).join(",");
+  const rows = await cg<{ id: string; image: string }[]>(`/coins/markets?vs_currency=usd&ids=${ids}`, 86400).catch(() => []);
+  const out = {} as Record<AssetCode, string | null>;
+  for (const [code, a] of Object.entries(ASSETS) as [AssetCode, (typeof ASSETS)[AssetCode]][]) {
+    out[code] = rows.find((r) => r.id === a.cg)?.image ?? null;
   }
   return out;
 }
 
-/** Naira per USDC over the last `days`, for the seller's chart. */
-export async function getNgnHistory(days = 30): Promise<[number, number][]> {
+/** Price history of a coin in a currency, from Coingecko's market chart. Cached for 10 minutes. */
+export async function getPriceHistory(asset: AssetCode, currency: CurrencyCode, days = 90): Promise<[number, number][]> {
   const data = await cg<{ prices: [number, number][] }>(
-    `/coins/usd-coin/market_chart?vs_currency=ngn&days=${days}`,
+    `/coins/${ASSETS[asset].cg}/market_chart?vs_currency=${currency.toLowerCase()}&days=${days}`,
     600,
   );
   return data.prices;

@@ -1,15 +1,65 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRecentLinks } from "@/lib/recent-links";
-import { Attribution, IconLink, IconPlus, IconReceipt, Logo } from "./ui";
+import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
+import { MerchantProvider, signOutMerchant, SignInCard, useMerchant } from "./merchant";
+import { Attribution, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo } from "./ui";
 
-const k = (v: number) =>
-  v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}m` : v >= 1000 ? `${Math.round(v / 1000)}k` : String(v);
+type LinkRow = { id: string; title: string; amount: number; currency: CurrencyCode; status: string };
 
-/** Sidebar layout from the design reference, for the seller's side of the app. */
-export function SellerShell({ children, active = "new" }: { children: React.ReactNode; active?: "new" | "payments" }) {
-  const links = useRecentLinks();
+/** Tell the sidebar to reload "Your links" after a link is created or paid. */
+export const linksChanged = () => window.dispatchEvent(new Event("checkout:links"));
+
+const short = (v: number, c: CurrencyCode) =>
+  v >= 1_000_000
+    ? `${CURRENCIES[c].symbol}${(v / 1_000_000).toFixed(1)}m`
+    : v >= 10_000
+      ? `${CURRENCIES[c].symbol}${Math.round(v / 1000)}k`
+      : formatMoney(v, c, v % 1 ? 2 : 0);
+
+export type Section = "new" | "payments" | "store" | "developers";
+
+/** Sidebar layout from the design reference, for the merchant's side of the app. */
+export function SellerShell({ children, active = "new" }: { children: React.ReactNode; active?: Section }) {
+  return (
+    <MerchantProvider>
+      <Shell active={active}>{children}</Shell>
+    </MerchantProvider>
+  );
+}
+
+function Shell({ children, active }: { children: React.ReactNode; active: Section }) {
+  const { merchant, setMerchant } = useMerchant();
+  const [links, setLinks] = useState<{ owner: string; rows: LinkRow[] } | null>(null);
+
+  const owner = merchant?.id;
+  useEffect(() => {
+    if (!owner) return;
+    let live = true;
+    const load = () =>
+      fetch("/api/checkouts")
+        .then((r) => r.json())
+        .then((d) => live && setLinks({ owner, rows: d.checkouts ?? [] }))
+        .catch(() => {});
+    load();
+    window.addEventListener("checkout:links", load);
+    return () => {
+      live = false;
+      window.removeEventListener("checkout:links", load);
+    };
+  }, [owner]);
+  const rows = links && links.owner === owner ? links.rows : [];
+
+  const nav = (href: string, key: Section, icon: React.ReactNode, label: string) => (
+    <Link
+      href={href}
+      className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] ${active === key ? "bg-card" : "hover:bg-card"}`}
+    >
+      <span className="text-muted">{icon}</span>
+      {label}
+    </Link>
+  );
 
   return (
     <div className="min-h-screen md:flex">
@@ -18,50 +68,50 @@ export function SellerShell({ children, active = "new" }: { children: React.Reac
           <Logo />
         </div>
 
-        <nav className="px-4 space-y-1 pb-4 border-b border-line mx-0">
-          <Link
-            href="/"
-            className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] ${active === "new" ? "bg-card" : "hover:bg-card"}`}
-          >
-            <span className="text-muted">
-              <IconPlus />
-            </span>
-            New link
-          </Link>
-          <Link
-            href="/payments"
-            className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] ${active === "payments" ? "bg-card" : "hover:bg-card"}`}
-          >
-            <span className="text-muted">
-              <IconReceipt />
-            </span>
-            Payments
-          </Link>
+        <nav className="px-4 space-y-1 pb-4 border-b border-line">
+          {nav("/", "new", <IconPlus />, "New link")}
+          {nav("/payments", "payments", <IconReceipt />, "Payments")}
+          {nav("/store", "store", <IconStore />, "Store")}
+          {nav("/developers", "developers", <IconCode />, "Developers")}
         </nav>
 
         <div className="hidden md:flex flex-1 min-h-0 flex-col">
           <div className="px-6 pt-5 pb-3 text-[15px]">
-            <span>Your links</span> <span className="text-faint">{links.length}</span>
+            <span>Your links</span> <span className="text-faint">{merchant ? rows.length : ""}</span>
           </div>
           <div className="flex-1 overflow-y-auto px-4 pb-4">
-            {links.length === 0 ? (
-              <p className="px-3 text-[13px] text-faint">Links you create appear here, on this device only.</p>
+            {!merchant ? (
+              <p className="px-3 text-[13px] text-faint">Sign in to see the links you’ve made.</p>
+            ) : rows.length === 0 ? (
+              <p className="px-3 text-[13px] text-faint">Links you create appear here.</p>
             ) : (
-              links.map((l) => (
-                <a
-                  key={l.url}
-                  href={l.url}
-                  className="flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] hover:bg-card"
-                >
-                  <span className="text-faint">
+              rows.map((l) => (
+                <a key={l.id} href={`/c/${l.id}`} className="flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] hover:bg-card">
+                  <span className={l.status === "open" ? "text-faint" : "text-green"}>
                     <IconLink />
                   </span>
                   <span className="flex-1 truncate">{l.title}</span>
-                  <span className="text-faint">₦{k(l.priceNgn)}</span>
+                  <span className="text-faint">{short(l.amount, l.currency)}</span>
                 </a>
               ))
             )}
           </div>
+          {merchant && (
+            <div className="px-6 py-4 border-t border-line flex items-center justify-between gap-3 text-[13px]">
+              <span className="min-w-0 truncate text-muted">
+                {merchant.email}
+              </span>
+              <button
+                onClick={async () => {
+                  await signOutMerchant();
+                  setMerchant(null);
+                }}
+                className="shrink-0 text-faint hover:text-muted underline underline-offset-2"
+              >
+                Sign out
+              </button>
+            </div>
+          )}
           <div className="px-6 h-[70px] border-t border-line flex items-center">
             <Attribution />
           </div>
@@ -70,4 +120,12 @@ export function SellerShell({ children, active = "new" }: { children: React.Reac
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
     </div>
   );
+}
+
+/** Shows the sign-in card until a merchant is signed in. */
+export function SignedIn({ children, note }: { children: React.ReactNode; note?: string }) {
+  const { merchant, loading } = useMerchant();
+  if (loading) return <p className="text-[15px] text-faint">Loading…</p>;
+  if (!merchant) return <SignInCard note={note} />;
+  return <>{children}</>;
 }

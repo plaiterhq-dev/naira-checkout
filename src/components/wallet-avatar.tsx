@@ -42,7 +42,18 @@ export function walletPalette(address: string) {
   ];
 }
 
-export function WalletAvatar({ address, size = 20, className = "" }: { address: string; size?: number; className?: string }) {
+export function WalletAvatar({
+  address,
+  size = 20,
+  className = "",
+  cover = false,
+}: {
+  address: string;
+  size?: number;
+  className?: string;
+  /** Fill the parent box (cropping the mosaic) instead of a fixed square. */
+  cover?: boolean;
+}) {
   const colors = walletPalette(address);
   const r = rng(hash(address) ^ 0x9e3779b9);
   const tiles: string[] = [];
@@ -50,12 +61,13 @@ export function WalletAvatar({ address, size = 20, className = "" }: { address: 
 
   return (
     <svg
-      width={size}
-      height={size}
+      width={cover ? "100%" : size}
+      height={cover ? "100%" : size}
       viewBox={`0 0 ${GRID} ${GRID}`}
+      preserveAspectRatio={cover ? "xMidYMid slice" : undefined}
       shapeRendering="crispEdges"
       aria-hidden="true"
-      className={`shrink-0 rounded-[22%] ${className}`}
+      className={`shrink-0 ${cover ? "" : "rounded-[22%]"} ${className}`}
     >
       {tiles.map((fill, i) => (
         <rect key={i} x={i % GRID} y={Math.floor(i / GRID)} width="1" height="1" fill={fill} />

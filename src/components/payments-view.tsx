@@ -1,118 +1,90 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import type { Payment } from "@/lib/receipt";
-import { rememberSeller, useSeller } from "@/lib/recent-links";
+import Link from "next/link";
+import { formatAsset, formatMoney, type AssetCode, type CurrencyCode } from "@/lib/currencies";
 import { RateChart } from "./rate-chart";
-import { button, Card, Change, field, IconReceipt, IconRate, IconTag, IconWallet, Stat, StatGrid } from "./ui";
-import { WalletAvatar } from "./wallet-avatar";
+import { Card, IconRate, IconReceipt, IconTag, IconWallet, Stat, StatGrid } from "./ui";
 
-type Data = { payments: Payment[]; rate: { ngnPerUsdc: number; updatedAt: number }; history: [number, number][]; error?: string };
+type Payment = {
+  id: string;
+  title: string;
+  currency: CurrencyCode;
+  total: number;
+  asset: AssetCode;
+  paid: number;
+  naira: number;
+  rate: number;
+  market_rate: number;
+  paid_at: string | null;
+  source: string;
+  status: string;
+  payout: string | null;
+};
+type Data = { payments: Payment[]; history: [number, number][]; bank: boolean; error?: string };
 
 const n = (v: number, d = 2) => new Intl.NumberFormat("en-NG", { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
-const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+const source: Record<string, string> = { link: "Link", store: "Store", api: "API" };
+const payoutLabel: Record<string, [string, string]> = {
+  delivered: ["In your bank", "text-green"],
+  processing: ["On its way", "text-muted"],
+  awaiting_bank: ["Add your bank", "text-red"],
+  failed: ["Payout failed", "text-red"],
+  check: ["Being checked", "text-muted"],
+};
+/** How far the rate the buyer got was from Coingecko's market rate, in percent (negative: below market). */
+const spread = (p: Payment) => (p.market_rate > 0 ? ((p.rate - p.market_rate) / p.market_rate) * 100 : 0);
 
-export function PaymentsView({ seller }: { seller: string }) {
-  const router = useRouter();
-  const remembered = useSeller();
-  const [input, setInput] = useState("");
-  const [data, setData] = useState<{ seller: string; res: Data } | null>(null);
+export function PaymentsView() {
+  const [data, setData] = useState<Data | null>(null);
 
-  // No address in the URL: use the wallet this device last created a link for.
   useEffect(() => {
-    if (!seller && remembered) router.replace(`/payments?seller=${remembered}`);
-  }, [seller, remembered, router]);
-
-  useEffect(() => {
-    if (!seller) return;
     let live = true;
-    fetch(`/api/payments?seller=${seller}`)
+    fetch("/api/payments")
       .then((r) => r.json())
       .catch(() => ({ error: "Couldn't load payments." }))
-      .then((res: Data) => {
-        if (!live) return;
-        setData({ seller, res });
-        if (!res.error) rememberSeller(seller);
-      });
+      .then((d: Data) => live && setData(d));
     return () => {
       live = false;
     };
-  }, [seller]);
+  }, []);
 
-  const res = data?.seller === seller ? data.res : null;
+  if (!data) return <p className="text-[15px] text-faint">Loading payments…</p>;
+  if (data.error) return <p className="text-[15px] text-red">{data.error}</p>;
 
-  const form = (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (input.trim()) router.push(`/payments?seller=${input.trim()}`);
-      }}
-      className="flex gap-2"
-    >
-      <input
-        className={field}
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        placeholder={seller ? short(seller) : "Your Solana wallet address"}
-        spellCheck={false}
-        autoComplete="off"
-        aria-label="Seller wallet address"
-      />
-      <button className={`${button.ghost} h-11 shrink-0`}>{seller ? "Switch" : "Show payments"}</button>
-    </form>
-  );
-
-  if (!seller) {
-    return (
-      <div className="space-y-4">
-        <p className="text-[15px] text-muted">Enter the wallet your links pay into. Payments are read from the chain.</p>
-        {form}
-      </div>
-    );
-  }
-
-  if (!res) return <div className="space-y-6">{form}<p className="text-[15px] text-faint">Reading payments from Solana…</p></div>;
-  if (res.error) return <div className="space-y-6">{form}<p className="text-[15px] text-red">{res.error}</p></div>;
-
-  const { payments, rate, history } = res;
-  const totalUsdc = payments.reduce((s, p) => s + p.sellerReceivedUsdc, 0);
-  // Naira value on the day each payment landed: USDC received × the rate on its receipt (includes any markup).
-  const totalNgnThen = payments.reduce((s, p) => s + p.sellerReceivedUsdc * (p.memo?.r ?? 0), 0);
-  const totalNgnNow = totalUsdc * rate.ngnPerUsdc;
-  const change = totalNgnThen > 0 ? ((totalNgnNow - totalNgnThen) / totalNgnThen) * 100 : null;
+  const { payments, history, bank } = data;
+  const naira = payments.reduce((s, p) => s + p.naira, 0);
+  const inBank = payments.filter((p) => p.payout === "delivered").reduce((s, p) => s + p.naira, 0);
+  const avgSpread = payments.length ? payments.reduce((s, p) => s + spread(p), 0) / payments.length : 0;
 
   return (
     <div className="space-y-8">
-      {form}
+      {!bank && (
+        <div className="rounded-2xl border border-line bg-side p-5 flex flex-wrap items-center justify-between gap-3 text-[15px]">
+          <span>Add your bank account so we can send your naira.</span>
+          <Link href="/store#bank" className="underline underline-offset-2 text-muted hover:text-ink">
+            Add bank account
+          </Link>
+        </div>
+      )}
 
-      <Card icon={<WalletAvatar address={seller} />} title={`Paid to ${short(seller)}`} info="Totals of every checkout payment this wallet has received, valued at the rate on each receipt and at today's Coingecko rate.">
+      <Card title="All payments" info="Buyers paid in crypto; Busha converted it to naira for your bank. Rates are compared with Coingecko's market rate.">
         <StatGrid>
-          <Stat icon={<IconReceipt />} label="Payments" value={String(payments.length)} sub="Checkout receipts" />
-          <Stat icon={<IconWallet />} label="Received" value={n(totalUsdc)} sub="USDC" />
-          <Stat icon={<IconTag />} label="Naira when paid" value={n(totalNgnThen, 0)} sup="₦" sub="At each receipt's rate" />
-          <Stat
-            icon={<IconRate />}
-            label="Worth today"
-            value={n(totalNgnNow, 0)}
-            sup="₦"
-            sub={
-              change === null ? (
-                "At today's rate"
-              ) : (
-                <Change pct={change} suffix="since paid" />
-              )
-            }
-          />
+          <Stat icon={<IconReceipt />} label="Payments" value={String(payments.length)} sub="Confirmed" />
+          <Stat icon={<IconTag />} label="Naira earned" value={n(naira, 0)} sup="₦" sub="After conversion" />
+          <Stat icon={<IconWallet />} label="In your bank" value={n(inBank, 0)} sup="₦" sub={naira - inBank > 0 ? `₦${n(naira - inBank, 0)} on its way` : "All paid out"} />
+          <Stat icon={<IconRate />} label="Rate vs market" value={`${avgSpread >= 0 ? "+" : ""}${n(avgSpread, 1)}%`} sub="Average, against Coingecko" />
         </StatGrid>
       </Card>
 
-      <Card title="Naira rate, last 90 days" info="Coingecko's naira price of USDC. Green markers are your payments, at the rate on their receipt.">
+      <Card title="Naira per USDC, last 90 days" info="Coingecko's naira price of USDC. Green markers are your USDC and USDT payments at the rate they converted at.">
         <RateChart
           history={history}
+          symbol="₦"
+          currencyName="naira"
           payments={payments
-            .filter((p) => p.memo && p.blockTime)
-            .map((p) => ({ t: p.blockTime!, rate: p.memo!.r, ngn: p.memo!.ngn, usdc: p.sellerReceivedUsdc }))}
+            .filter((p) => p.asset !== "SOL" && p.paid_at)
+            .map((p) => ({ t: Math.floor(new Date(p.paid_at!).getTime() / 1000), rate: p.rate, price: p.naira }))}
         />
       </Card>
 
@@ -121,39 +93,46 @@ export function PaymentsView({ seller }: { seller: string }) {
           Receipts <span className="text-faint">{payments.length}</span>
         </h2>
         {payments.length === 0 ? (
-          <p className="text-[15px] text-faint">No checkout payments to this wallet yet.</p>
+          <p className="text-[15px] text-faint">No payments yet. Share a link or your store to get paid.</p>
         ) : (
           <div className="rounded-2xl border border-line bg-side overflow-x-auto">
             <table className="w-full text-[15px]">
               <thead className="text-[13px] text-faint text-left">
                 <tr className="border-b border-line">
                   <th className="font-normal px-5 h-11">Date</th>
-                  <th className="font-normal px-5 text-right">Price</th>
-                  <th className="font-normal px-5 text-right">Rate used</th>
-                  <th className="font-normal px-5 text-right">Received</th>
-                  <th className="font-normal px-5 text-right">Worth today</th>
+                  <th className="font-normal px-5">For</th>
+                  <th className="font-normal px-5 text-right">Buyer paid</th>
+                  <th className="font-normal px-5 text-right">You get</th>
+                  <th className="font-normal px-5">Payout</th>
                   <th className="font-normal px-5" />
                 </tr>
               </thead>
               <tbody>
                 {payments.map((p) => {
-                  const now = p.sellerReceivedUsdc * rate.ngnPerUsdc;
-                  const then = p.sellerReceivedUsdc * (p.memo?.r ?? 0);
-                  const d = then > 0 ? ((now - then) / then) * 100 : 0;
+                  const [label, tone] = payoutLabel[p.payout ?? ""] ?? ["Pending", "text-muted"];
+                  const s = spread(p);
                   return (
-                    <tr key={p.signature} className="border-b border-line last:border-0">
-                      <td className="px-5 h-12 text-muted whitespace-nowrap">
-                        {p.blockTime ? new Date(p.blockTime * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "…"}
+                    <tr key={p.id} className="border-b border-line last:border-0">
+                      <td className="px-5 h-14 text-muted whitespace-nowrap">
+                        {p.paid_at ? new Date(p.paid_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "…"}
                       </td>
-                      <td className="px-5 text-right whitespace-nowrap">₦{n(p.memo?.ngn ?? 0, 0)}</td>
-                      <td className="px-5 text-right text-muted whitespace-nowrap">₦{n(p.memo?.r ?? 0)}</td>
-                      <td className="px-5 text-right whitespace-nowrap">{n(p.sellerReceivedUsdc)} USDC</td>
+                      <td className="px-5 max-w-[220px]">
+                        <div className="truncate">{p.title}</div>
+                        <div className="text-[13px] text-faint">
+                          {source[p.source] ?? p.source} · {formatMoney(p.total, p.currency, p.total % 1 ? 2 : 0)}
+                        </div>
+                      </td>
+                      <td className="px-5 text-right whitespace-nowrap">{p.asset ? formatAsset(p.paid, p.asset) : "…"}</td>
                       <td className="px-5 text-right whitespace-nowrap">
-                        ₦{n(now, 0)}{" "}
-                        <span className="text-[13px]"><Change pct={d} /></span>
+                        <div>₦{n(p.naira, 0)}</div>
+                        <div className="text-[13px] text-faint">
+                          {s >= 0 ? "+" : ""}
+                          {n(s, 1)}% vs market
+                        </div>
                       </td>
+                      <td className={`px-5 whitespace-nowrap ${tone}`}>{label}</td>
                       <td className="px-5 text-right">
-                        <a className="text-[13px] text-muted underline underline-offset-2 hover:text-ink" href={`/r/${p.signature}`}>
+                        <a className="text-[13px] text-muted underline underline-offset-2 hover:text-ink" href={`/r/${p.id}`}>
                           Receipt
                         </a>
                       </td>

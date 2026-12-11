@@ -127,6 +127,8 @@ export const IconLink = I("M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1 
 export const IconReceipt = I("M6 3h12v18l-3-2-3 2-3-2-3 2V3Z M9 8h6 M9 12h6");
 export const IconPlus = I("M12 5v14 M5 12h14");
 export const IconCheck = I("M5 12l5 5L20 7");
+export const IconStore = I("M4 9l1.5-5h13L20 9 M4 9v11h16V9 M4 9h16 M9 20v-6h6v6");
+export const IconCode = I("M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16");
 
 /** A naira change since payment: green up, red down, neutral when it rounds to nothing. */
 export function Change({ pct, suffix }: { pct: number; suffix?: string }) {

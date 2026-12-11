@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /**
- * Naira per USDC over time (one purple line) with the seller's payments as green markers at the
- * rate they were paid at. Colours checked with the dataviz validator against the dark surface.
+ * The merchant's currency per USDC over time (one purple line) with their stablecoin payments as green
+ * markers at the rate they were paid at. Colours checked with the dataviz validator against the dark surface.
  */
-export type ChartPayment = { t: number; rate: number; ngn: number; usdc: number };
+export type ChartPayment = { t: number; rate: number; price: number };
 
 const LINE = "#8A57CD";
 const DOT = "#16B17F";
@@ -14,10 +14,21 @@ const SURFACE = "#201F1D";
 const H = 260;
 const PAD = { top: 16, right: 16, bottom: 28, left: 64 };
 
-const ngn = (v: number) => `₦${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(v)}`;
+const money = (sym: string, v: number) =>
+  `${sym}${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(v)}`;
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-export function RateChart({ history, payments }: { history: [number, number][]; payments: ChartPayment[] }) {
+export function RateChart({
+  history,
+  payments,
+  symbol,
+  currencyName,
+}: {
+  history: [number, number][];
+  payments: ChartPayment[];
+  symbol: string;
+  currencyName: string;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(700);
   const [hover, setHover] = useState<number | null>(null);
@@ -67,14 +78,14 @@ export function RateChart({ history, payments }: { history: [number, number][]; 
     <div className="px-6 pt-5 pb-6 space-y-4">
       <div className="flex flex-wrap items-center gap-5 text-[13px] text-muted">
         <span className="inline-flex items-center gap-2">
-          <span className="inline-block w-4 h-0.5 rounded" style={{ background: LINE }} /> Coingecko rate, naira per USDC
+          <span className="inline-block w-4 h-0.5 rounded" style={{ background: LINE }} /> Coingecko rate, {currencyName.toLowerCase()} per USDC
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full" style={{ background: DOT }} /> Your payments
         </span>
       </div>
       <div ref={wrap} className="relative">
-        <svg width={w} height={H} className="block" role="img" aria-label="Naira per USDC over time with your payments marked">
+        <svg width={w} height={H} className="block" role="img" aria-label={`${currencyName} per USDC over time with your payments marked`}>
           {geo.ticks.map((v) => (
             <g key={v}>
               <line x1={PAD.left} x2={w - PAD.right} y1={geo.y(v)} y2={geo.y(v)} stroke="rgb(255 255 255 / 0.06)" />
@@ -120,12 +131,12 @@ export function RateChart({ history, payments }: { history: [number, number][]; 
             className="pointer-events-none absolute top-2 rounded-lg border border-line bg-card px-3 py-2 text-[13px] shadow-lg"
             style={{ left: Math.min(Math.max(hx - 90, 0), w - 180), width: 180 }}
           >
-            <div className="text-ink text-[15px]">{ngn(hp[1])}</div>
+            <div className="text-ink text-[15px]">{money(symbol, hp[1])}</div>
             <div className="text-faint">{new Date(hp[0]).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</div>
             {near && (
               <div className="mt-1.5 pt-1.5 border-t border-line">
-                <span className="text-ink">{ngn(near.ngn).replace(/\.00$/, "")}</span>{" "}
-                <span className="text-faint">paid at {ngn(near.rate)}</span>
+                <span className="text-ink">{money(symbol, near.price).replace(/\.00$/, "")}</span>{" "}
+                <span className="text-faint">paid at {money(symbol, near.rate)}</span>
               </div>
             )}
           </div>

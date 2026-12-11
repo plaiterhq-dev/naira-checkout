@@ -1,6 +1,6 @@
 # Checkout
 
-Payment links priced in naira, paid with any Solana token. A Nigerian seller types a price in naira, picks an optional markup, and shares a link. The buyer opens it, connects a wallet and pays with whatever they hold: SOL, USDC, BONK or any token with a real market. The seller always receives the exact USDC for the naira price at Coingecko's rate, and the rate used is written onchain with the payment, so either side can prove what was agreed.
+Crypto payments for Nigerian merchants, paid out in naira. A merchant prices in naira (or dollars, pounds, euros or rand) and shares a payment link, a storefront, or a checkout started from their own site through the API. The buyer pays in USDC, USDT or SOL on Solana to a temporary deposit address with a countdown. The coins are converted to naira by [Busha](https://busha.io) and sent to the merchant's bank. The merchant never holds crypto.
 
 Built for the Coingecko x Superteam "Long Tail" hackathon, Consumer Apps track.
 
@@ -8,69 +8,64 @@ Built for the Coingecko x Superteam "Long Tail" hackathon, Consumer Apps track.
 
 ## Why
 
-Nigerian sellers price in naira, but more and more of their customers hold crypto. Today a sale means agreeing a rate over chat, the buyer swapping somewhere else, sending USDC, and both sides screenshotting the rate in case of an argument. Rates move fast, and the long tail of tokens people actually hold can't be spent without a detour.
+More and more Nigerian shoppers hold stablecoins, but a small shop selling clothes can't take them: it needs naira in the bank, at a fair rate, without learning wallets. Today that means agreeing a rate over chat, the buyer sending coins to someone's personal wallet, and the seller cashing out by hand.
 
-Checkout does it in one step. The seller never touches a rate or a swap. The buyer pays from the wallet they already have. The receipt settles any dispute because the rate is on the chain, not in a screenshot.
+Checkout makes it one step for both sides. The buyer sees an exact amount, an address and a timer. The merchant sees naira.
 
 ## What it does
 
-- **Naira payment links.** The seller enters a title, a naira price and their Solana wallet. An optional markup (0 to 25%, the seller sets whether to use one and how much) covers rate risk or fees. The link is signed, so nobody can change the price or the wallet in it.
-- **A held rate.** When the buyer opens the link, the naira price is turned into USDC at Coingecko's official rate plus the markup. That quote is signed and held for 10 minutes, so the price doesn't jump while they pay.
-- **Pay with any token.** The checkout reads the buyer's wallet, prices every token in naira with Coingecko, and lists those that can cover the payment. Tokens with no market or too little liquidity to swap safely are hidden, with the reason.
-- **One transaction.** Paying with anything but USDC swaps through Jupiter in exact-out mode, straight into the seller's USDC account. The swap, the transfer and the receipt memo are one transaction, signed once.
-- **Onchain receipts.** Every payment carries a memo with the naira price, the USDC amount, the rate and its time, and the markup. A receipt page rebuilds it from the transaction alone and checks the USDC received matches the memo.
-- **Seller payments.** A seller's page lists every checkout payment to their wallet, read from the chain, with what it was worth in naira when paid and what it's worth today, over a 90-day chart of the naira rate.
-- **A face for every wallet.** Each address gets its own mosaic tile drawn from its bytes, so buyers and sellers can tell wallets apart at a glance.
+- **Sign in with email.** A 6-digit code, no password and no wallet. Judges can use "Try the demo account" on the sign-in page instead: it opens a shared merchant account with no code, where bank, store, API key, webhook and product settings are read-only. The merchant adds the bank account their naira should go to; the name on the account is looked up before it's saved.
+- **Three ways to sell.**
+  - *Payment links:* a title and a price, shared anywhere.
+  - *A storefront:* products with photos at `/s/<handle>`, each with its own buy button.
+  - *The API:* a merchant's own website creates a checkout with a secret key, sends the buyer to it, and gets signed webhooks back (`/developers` has the docs).
+- **A temporary address per payment.** The buyer picks a coin. The app asks Busha for a quote that sells that coin for the merchant's naira price, then a transfer from that quote, which returns a Solana deposit address and its expiry. The buyer sees the exact amount, the address, a Solana Pay QR code, copy buttons and a countdown. Desktop buyers can also pay in one click from a browser wallet.
+- **A fair-rate guard.** Before an address is shown, Busha's rate is compared with Coingecko's market rate. If the buyer would pay more than 3% over market, the address is refused. Stablecoins that drift off their $1 peg on Coingecko are paused.
+- **Live status.** The page checks every few seconds: waiting, received and converting, then paid. When paid, the buyer gets a receipt and, for API checkouts, is sent back to the merchant's site.
+- **Naira to the bank.** Once Busha has converted the coins, the payout to the merchant's bank starts. Payments taken before a bank account is added wait, and go out when it's added.
+- **Merchant dashboard.** Every payment with what the buyer sent, the naira received, the rate against Coingecko's, and where the payout stands, over a 90-day chart of the naira price of USDC.
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![New link: naira price, markup and what the buyer sees](docs/screenshots/new-link.jpg) | ![Checkout: the held rate and the buyer's tokens priced in naira](docs/screenshots/checkout.jpg) |
-| ![Seller payments read from Solana, with the 90-day naira rate](docs/screenshots/payments.jpg) | ![Receipt rebuilt from the transaction memo](docs/screenshots/receipt.jpg) |
+| ![New link: price, markup, and the naira the merchant receives](docs/screenshots/new-link.jpg) | ![Checkout: coin picker, live Busha deposit address, Solana Pay QR code and countdown](docs/screenshots/checkout.jpg) |
+| ![Merchant sign-in by email code, with the demo account for judges](docs/screenshots/sign-in.jpg) | ![Developer docs for the checkout API and webhooks](docs/screenshots/developers.jpg) |
 
 ## How Coingecko API is used
 
-Coingecko sets every price in the app: the rate the seller is paid at, the naira value of the buyer's tokens, and the history on the seller's page. It uses the Coingecko Pro API ([src/lib/coingecko.ts](src/lib/coingecko.ts)):
+Coingecko is the market reference for every payment ([src/lib/coingecko.ts](src/lib/coingecko.ts)):
 
-| Endpoint | What it gives the app |
+| Endpoint | What it does in the app |
 |---|---|
-| `/simple/price?ids=usd-coin&vs_currencies=ngn` | The official naira price of USDC, the rate every quote is built on |
-| `/onchain/networks/solana/tokens/multi/{addresses}` | For every token in the buyer's wallet, up to 30 per call: USD price, pool reserve, 24h volume, name, symbol, image and decimals |
-| `/coins/usd-coin/market_chart?vs_currency=ngn&days=90` | The naira rate over time, drawn on the seller's payments page |
+| `/simple/price?ids=usd-coin,tether,solana&vs_currencies=ngn,usd` | The market rate of each coin in naira (and the merchant's currency). It sets the buyer's estimates, converts dollar, pound, euro and rand prices to naira, is the yardstick for Busha's rate (the 3% guard), and its USD price drives the $1 peg check for USDC and USDT |
+| `/coins/markets?vs_currency=usd&ids=…` | Coin logos in the picker |
+| `/coins/usd-coin/market_chart?vs_currency=ngn&days=90` | The naira price of USDC over 90 days, drawn on the merchant's payments page with each payment's conversion rate marked against it |
 
-**Long-tail tokens, safely.** The onchain data decides which tokens may pay. A token is hidden if its pools hold under $10k, it traded under $1k in 24 hours, or its reserve is less than 20 times the payment, because a swap that size would move the price too far ([src/lib/checkout.ts](src/lib/checkout.ts)). Before paying, the buyer sees how far Jupiter's route is from the Coingecko price, in green when it's close and red when it's over 3%.
-
-The rate's time is shown on every quote, written into the receipt, and every page ends with "Data by Coingecko API".
+Every receipt and payment row shows the conversion rate next to Coingecko's rate at that moment, and every page ends with "Data by Coingecko API".
 
 ## How Solana is used
 
-- **Wallets.** Any Solana wallet that supports Wallet Standard (Phantom, Solflare, Backpack and others) through the wallet adapter. The buyer's tokens are read with `getParsedTokenAccountsByOwner` ([src/lib/solana.ts](src/lib/solana.ts)).
-- **Swaps into exact USDC.** For a non-USDC token, the server asks Jupiter for an exact-out quote (0.5% slippage) and its swap instructions, with the seller's USDC account as the destination ([src/lib/jupiter.ts](src/lib/jupiter.ts)). The seller receives exactly the quoted USDC; any price movement falls on the buyer's side, capped by the "at most" figure shown before paying.
-- **One v0 transaction** ([src/lib/payment.ts](src/lib/payment.ts)): a compute budget, creating the seller's USDC account if needed (the buyer pays its rent), the swap or a `transferChecked` of USDC, then the receipt memo. Address lookup tables keep swaps under the 1,232-byte limit.
-- **The receipt memo.** Written with the SPL Memo program in the same transaction, so a payment and its terms can't be separated:
-  ```
-  naira-checkout:v1 {"l":"f3a9c2…","ngn":14000,"usdc":10.537191,"r":1355.2,"t":1796757960,"m":2,"in":"USDC"}
-  ```
-  `l` is the link's id, `ngn` the price, `usdc` what the seller gets, `r` the naira rate and `t` its time, `m` the markup percent and `in` the token paid with (its mint, or USDC).
-- **No database.** Receipts are read back from the transaction ([src/lib/receipt.ts](src/lib/receipt.ts)). A seller's history comes from `getSignaturesForAddress` on their USDC account, keeping only transactions with a checkout memo. Links live in the URL; the "Your links" list is kept on the seller's device only.
+- **Payments on Solana.** Buyers pay USDC and USDT (SPL tokens) or SOL on Solana mainnet to the deposit address Busha issues for that payment.
+- **Solana Pay QR codes.** The QR on the checkout is a Solana Pay transfer request (`solana:<address>?amount=…&spl-token=…&label=…&message=…`), so any Solana wallet can scan and pay the exact amount.
+- **Browser-wallet payments.** With Phantom, Solflare or any Wallet Standard wallet, the server builds a `transferChecked` (or SOL transfer) to the deposit address with a memo naming the checkout; the buyer signs it in their wallet ([src/lib/gateway.ts](src/lib/gateway.ts), `buildWalletTx`).
+- **Watching the chain.** While a payment is open, the app reads the deposit address's token account with `getSignaturesForAddress` and `getParsedTransaction` to show the coins arriving and to put the Solana transaction on the receipt.
 
 ## How it works
 
 ```
-Seller: naira price + markup + wallet ──► signed link
-                                              │
-Buyer opens link ──► Coingecko NGN rate ──► signed quote, held 10 minutes
-                                              │
-Buyer connects wallet ──► Coingecko onchain prices ──► tokens that can pay, in naira
-                                              │
-Buyer picks a token ──► Jupiter exact-out route ──► one transaction:
-                         swap → seller's USDC account + memo with the rate
-                                              │
-                         signed in the wallet ──► confirmed ──► receipt page, seller's payments
+Merchant: price in NGN/USD/GBP/EUR/ZAR ──► link, store product, or POST /api/v1/checkouts
+                                                   │
+Buyer opens checkout ──► Coingecko: estimates per coin, peg check
+                                                   │
+Buyer picks USDC/USDT/SOL ──► Busha quote (coin → merchant's naira) ──► Busha transfer
+                                                   │                       └─► deposit address + expiry
+                              Busha rate vs Coingecko rate: refused if > 3% worse for the buyer
+                                                   │
+Buyer sends coins on Solana ──► status checks (Busha transfer + the chain) ──► paid
+                                                   │
+                       checkout.paid webhook ──► naira payout to the merchant's bank ──► checkout.settled
 ```
-
-The server never holds funds or keys. It builds the transaction; the buyer's wallet signs and sends it. Edited links, edited quotes and quotes older than 10 minutes are refused.
 
 ## Run it
 
@@ -83,51 +78,44 @@ cp .env.example .env   # then fill in the keys
 npm run dev
 ```
 
-| Variable | Where to get it |
+| Variable | What it's for |
 |---|---|
-| `COINGECKO_API_KEY` | A Coingecko Pro API key (the onchain endpoints are needed) |
-| `LINK_SECRET` | Any long random string; it signs links and quotes. Changing it breaks existing links |
-| `SOLANA_RPC_URL` | Optional; mainnet's public RPC is used by default. A private RPC is better for real use |
-| `USDC_MINT` | Optional; only to test on devnet with your own test USDC mint |
-| `NEXT_PUBLIC_SOLANA_RPC_URL` | Optional; the RPC the buyer's wallet sends through |
+| `COINGECKO_API_KEY` | A Coingecko API key. With a free Demo key, also set `COINGECKO_PLAN=demo` |
+| `SESSION_SECRET` | Any long random string; signs merchant sessions |
+| `BUSHA_SECRET_KEY` | Busha secret key: quotes, transfers, bank lookups and payouts |
+| `BUSHA_PUBLIC_KEY` | Busha public key |
+| `BUSHA_PROFILE_ID` | The Busha business profile to act as |
+| `BUSHA_BASE_URL` | `https://api.busha.co` for live, `https://api.sandbox.busha.so` for Busha's sandbox |
+| `BUSHA_WEBHOOK_SECRET` | Optional; verifies Busha's webhooks at `/api/busha/webhook` |
+| `DATABASE_URL` | Optional; a Postgres URL (Neon). Empty uses a local database in `./.data` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional in development: without them the sign-in code prints in the server log |
+| `APP_URL` | This app's public address, used in API responses and webhooks |
+| `SOLANA_RPC_URL`, `NEXT_PUBLIC_SOLANA_RPC_URL` | Optional; mainnet's public RPC by default |
+| `DEMO_MERCHANT_EMAIL`, `DEMO_MERCHANT_NAME` | Optional; turns on "Try the demo account" for that merchant. Sign in to it once by email to set its store and bank account |
+| `CRON_SECRET` | Optional; protects `/api/cron/sweep`, the safety net for missed Busha webhooks |
+| `MAX_SPREAD_PCT` | Optional; the most Busha's rate may be below Coingecko's, default 3 |
 
-Open [localhost:3000](http://localhost:3000), create a link, and open it in a browser with a Solana wallet.
-
-### Testing on devnet
-
-Mainnet is the default. To try full payments without real money, point the app at devnet with a USDC-like test mint (Jupiter has no devnet routes, so only USDC payments work there):
-
-```bash
-SOLANA_RPC_URL=https://api.devnet.solana.com \
-NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com \
-USDC_MINT=<your devnet test mint> npm run dev
-```
-
-Receipt and explorer links switch to devnet on their own. Two devnet test payments to seller [DJjd…2QBd](https://solscan.io/account/DJjdx63jLpR4br1kkkAPHanLJZFWvYdCB9cw4VUN2QBd?cluster=devnet) are in the screenshots above.
+Open [localhost:3000](http://localhost:3000), sign in with any email (the code is in the server log), add a link, and open it as a buyer.
 
 ### Deploy
 
-It's a standard Next.js app and runs on Vercel as is. Import the repo, add `COINGECKO_API_KEY` and `LINK_SECRET` as environment variables, and deploy. For real traffic, set `SOLANA_RPC_URL` and `NEXT_PUBLIC_SOLANA_RPC_URL` to a private mainnet RPC; the public one rate-limits.
+A standard Next.js app; it runs on Vercel with a Neon Postgres database. Add the variables above, point a Busha webhook at `https://<your domain>/api/busha/webhook`, and schedule `/api/cron/sweep` every few minutes with `Authorization: Bearer <CRON_SECRET>`.
 
 ## Project layout
 
 | File | Purpose |
 |---|---|
-| [src/lib/coingecko.ts](src/lib/coingecko.ts) | Coingecko client: naira rate, onchain token data, rate history |
-| [src/lib/quote.ts](src/lib/quote.ts) | Naira to USDC with markup, and number formatting |
-| [src/lib/link.ts](src/lib/link.ts) | Signed payment links |
-| [src/lib/checkout.ts](src/lib/checkout.ts) | Signed quotes, and which of the buyer's tokens can pay |
-| [src/lib/jupiter.ts](src/lib/jupiter.ts) | Exact-out quotes and swap instructions |
-| [src/lib/payment.ts](src/lib/payment.ts) | Builds the payment transaction and its memo |
-| [src/lib/receipt.ts](src/lib/receipt.ts) | Reads receipts and a seller's payments from the chain |
-| [src/app/api/](src/app/api/) | Rate, link, quote, options, route, build and receipt endpoints |
-| [src/app/pay/[token]/](src/app/pay/[token]/) | The buyer's checkout |
-| [src/app/r/[sig]/](src/app/r/[sig]/) | The public receipt |
-| [src/app/payments/](src/app/payments/) | The seller's payments |
-| [src/components/wallet-avatar.tsx](src/components/wallet-avatar.tsx) | The mosaic wallet picture |
+| [src/lib/busha.ts](src/lib/busha.ts) | Busha client: deposit addresses (quote, then transfer), banks, recipients, payouts, webhook signatures |
+| [src/lib/gateway.ts](src/lib/gateway.ts) | Checkouts, deposits, the rate guard, status checks, payouts, Solana watching |
+| [src/lib/coingecko.ts](src/lib/coingecko.ts) | Coingecko prices, logos and history |
+| [src/lib/session.ts](src/lib/session.ts) | Email sign-in codes and sessions |
+| [src/lib/apikeys.ts](src/lib/apikeys.ts), [src/lib/webhooks.ts](src/lib/webhooks.ts) | Merchant API keys and signed webhooks |
+| [src/components/pay-checkout.tsx](src/components/pay-checkout.tsx) | The buyer's checkout |
+| [src/app/api/v1/](src/app/api/v1/) | The merchant API |
+| [src/app/developers/](src/app/developers/) | API docs |
 
 ## Not financial advice
 
-Checkout converts at the rate Coingecko reports. It doesn't advise on what to hold or spend, and prices can move while a payment confirms.
+Checkout converts at the rate Busha quotes, checked against Coingecko's market rate. It doesn't advise on what to hold or spend.
 
 Data by Coingecko API
