@@ -223,6 +223,8 @@ export function PayCheckout({ id }: { id: string }) {
                 {ASSET_CODES.map((a) => {
                   const x = data.market!.coins[a];
                   const on = d?.asset === a;
+                  // The picked coin shows the exact amount Busha quoted; the others an estimate at Coingecko's rate.
+                  const exact = on && live ? d : null;
                   return (
                     <button
                       key={a}
@@ -248,9 +250,15 @@ export function PayCheckout({ id }: { id: string }) {
                           </span>
                         )}
                       </div>
-                      <div className="mt-3 text-[15px]">{picking === a ? "Getting an address…" : `About ${formatAsset(x.amount, a)}`}</div>
+                      <div className="mt-3 text-[15px]">
+                        {picking === a ? "Getting an address…" : exact ? `Exactly ${formatAsset(exact.amount, a)}` : `About ${formatAsset(x.amount, a)}`}
+                      </div>
                       <div className="text-[13px] text-faint">
-                        {x.enabled ? `₦${n(x.marketRateNgn, a === "SOL" ? 0 : 2)} on Coingecko` : a === "SOL" ? "Not available yet" : "Paused: off its $1 peg"}
+                        {!x.enabled
+                          ? a === "SOL" ? "Not available yet" : "Paused: off its $1 peg"
+                          : exact
+                            ? `At ₦${n(exact.rate_ngn, a === "SOL" ? 0 : 2)}, Busha's rate`
+                            : `Estimate at ₦${n(x.marketRateNgn, a === "SOL" ? 0 : 2)}, Coingecko`}
                       </div>
                     </button>
                   );
