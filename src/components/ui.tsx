@@ -49,8 +49,8 @@ export function Stat({
       <div className="h-5 text-muted">{icon}</div>
       <div className="mt-5 text-[15px] text-muted">{label}</div>
       <div className="mt-auto pt-8 md:pt-10 flex items-start gap-1">
-        {sup && <span className="figure text-[18px] md:text-[22px] text-muted pt-0.5">{sup}</span>}
-        <span className="figure text-[34px] md:text-[44px] text-muted">{value}</span>
+        {sup && <span className="figure text-[18px] md:text-[22px] text-ink pt-0.5">{sup}</span>}
+        <span className="figure text-[34px] md:text-[44px] text-ink">{value}</span>
       </div>
       {sub && <div className="mt-3 md:mt-4 text-[13px] md:text-[15px] text-muted">{sub}</div>}
     </div>
