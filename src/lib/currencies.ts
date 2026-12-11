@@ -27,6 +27,26 @@ export function formatMoney(n: number, currency: CurrencyCode, decimals = 2) {
   return `${c.symbol}${new Intl.NumberFormat(c.locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n)}`;
 }
 
+/**
+ * The amount to send for a deposit: Busha's quote rounded UP to the coin's smallest unit, so a buyer who
+ * sends exactly what's shown never sends less than asked. Used for the screen, the QR code and wallet payments.
+ */
+export function payableAmount(n: number, asset: AssetCode) {
+  if (!Number.isFinite(n) || n <= 0) return n; // never expected; left as is rather than failing the page
+  const unit = 10 ** ASSETS[asset].decimals;
+  return Math.ceil(Math.round(n * unit * 1000) / 1000) / unit; // the inner round drops float noise like 2.0000000001
+}
+
+/** The payable amount as plain decimal text (never "1e-7"), for the QR code, copying and wallets. */
+export function payableText(n: number, asset: AssetCode) {
+  return payableAmount(n, asset).toFixed(ASSETS[asset].decimals).replace(/\.?0+$/, "");
+}
+
+/** A deposit amount in full, to the coin's smallest unit, for the buyer to send. */
+export function formatPayable(n: number, asset: AssetCode) {
+  return `${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: ASSETS[asset].decimals }).format(payableAmount(n, asset))} ${asset}`;
+}
+
 /** Coin amounts: up to the coin's useful precision, trailing zeros trimmed. */
 export function formatAsset(n: number, asset: AssetCode) {
   const max = asset === "SOL" ? 6 : 2;

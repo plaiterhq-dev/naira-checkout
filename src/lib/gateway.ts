@@ -17,7 +17,7 @@ import {
 } from "@solana/spl-token";
 import { createDepositAddress, getTransfer, payoutToBank } from "./busha";
 import { getAssetPrices } from "./coingecko";
-import { ASSET_CODES, ASSETS, PEG_BAND, isAsset, isCurrency, type AssetCode, type CurrencyCode } from "./currencies";
+import { ASSET_CODES, ASSETS, PEG_BAND, isAsset, isCurrency, payableAmount, payableText, type AssetCode, type CurrencyCode } from "./currencies";
 import { newId, one, q } from "./db";
 import { getMerchant } from "./session";
 import { connection, USDC_MINT, USDT_MINT } from "./solana";
@@ -528,14 +528,14 @@ export async function buildWalletTx(d: Deposit, payerAddress: string) {
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 50_000 }),
   ];
   if (d.asset === "SOL") {
-    ixs.push(SystemProgram.transfer({ fromPubkey: payer, toPubkey: to, lamports: Math.round(d.amount * LAMPORTS_PER_SOL) }));
+    ixs.push(SystemProgram.transfer({ fromPubkey: payer, toPubkey: to, lamports: Math.round(payableAmount(d.amount, "SOL") * LAMPORTS_PER_SOL) }));
   } else {
     const mint = new PublicKey(MINTS[d.asset]);
     const decimals = ASSETS[d.asset].decimals;
     const fromAta = getAssociatedTokenAddressSync(mint, payer, true);
     const toAta = getAssociatedTokenAddressSync(mint, to, true);
     ixs.push(createAssociatedTokenAccountIdempotentInstruction(payer, toAta, to, mint));
-    ixs.push(createTransferCheckedInstruction(fromAta, mint, toAta, payer, BigInt(Math.round(d.amount * 10 ** decimals)), decimals));
+    ixs.push(createTransferCheckedInstruction(fromAta, mint, toAta, payer, BigInt(Math.round(payableAmount(d.amount, d.asset) * 10 ** decimals)), decimals));
   }
   ixs.push(new TransactionInstruction({ programId: MEMO_PROGRAM, keys: [], data: Buffer.from(memoText(depositMemo(d))) }));
   const { blockhash, lastValidBlockHeight } = await connection().getLatestBlockhash("confirmed");
@@ -545,7 +545,7 @@ export async function buildWalletTx(d: Deposit, payerAddress: string) {
 
 /** A Solana Pay transfer request for the QR code: phone wallets fill in the address, coin, amount and memo. */
 export function solanaPayUrl(d: Deposit, label: string, message: string) {
-  const u = new URLSearchParams({ amount: String(d.amount) });
+  const u = new URLSearchParams({ amount: payableText(d.amount, d.asset) });
   if (d.asset !== "SOL") u.set("spl-token", MINTS[d.asset]);
   u.set("label", label);
   u.set("message", message);
@@ -561,7 +561,7 @@ export function publicDeposit(d: Deposit | null, c: Checkout, merchantName: stri
     asset: d.asset,
     network: d.network,
     address: d.address,
-    amount: d.amount,
+    amount: payableAmount(d.amount, d.asset),
     amount_ngn: d.amountNgn,
     rate_ngn: d.rateNgn,
     market_rate_ngn: d.marketRateNgn,

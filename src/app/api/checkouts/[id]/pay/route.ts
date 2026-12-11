@@ -1,3 +1,4 @@
+import { payableAmount } from "@/lib/currencies";
 import { PublicKey } from "@solana/web3.js";
 import { getCheckout, getDeposit } from "@/lib/gateway";
 import { buildWalletTx } from "@/lib/gateway";
@@ -19,5 +20,5 @@ export async function POST(req: Request, ctx: RouteContext<"/api/checkouts/[id]/
     return Response.json({ error: "Connect a Solana wallet first." }, { status: 400 });
   }
   const { tx, lastValidBlockHeight } = await buildWalletTx(d, String(b.payer));
-  return Response.json({ tx: Buffer.from(tx.serialize()).toString("base64"), lastValidBlockHeight, amount: d.amount });
+  return Response.json({ tx: Buffer.from(tx.serialize()).toString("base64"), lastValidBlockHeight, amount: payableAmount(d.amount, d.asset) });
 }

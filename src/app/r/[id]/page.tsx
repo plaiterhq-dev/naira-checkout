@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CURRENCIES, formatAsset } from "@/lib/currencies";
+import { CURRENCIES, formatAsset, formatPayable } from "@/lib/currencies";
 import { readReceipt, type Receipt } from "@/lib/receipt";
 import { explorerUrl } from "@/lib/solana";
 import { Attribution, button, Card, Dot, IconCheck, IconRate, IconTag, IconWallet, IconReceipt, Logo, Stat, StatGrid, TopBar } from "@/components/ui";
@@ -55,7 +55,7 @@ function ReceiptView({ r }: { r: Receipt }) {
       <Card title={c.title} info="The price, what the buyer sent on Solana, and the naira the merchant receives.">
         <StatGrid>
           <Stat icon={<IconTag />} label="Price" value={n(total, total % 1 ? 2 : 0)} sup={CURRENCIES[c.currency].symbol} sub={c.markupPct > 0 ? `Incl. ${c.markupPct}% markup` : c.currency} />
-          <Stat icon={<IconWallet />} label="Buyer sent" value={formatAsset(d.amount, d.asset).replace(` ${d.asset}`, "")} sub={`${d.asset} on Solana`} />
+          <Stat icon={<IconWallet />} label="Buyer sent" value={formatPayable(d.amount, d.asset).replace(` ${d.asset}`, "")} sub={`${d.asset} on Solana`} />
           <Stat icon={<IconRate />} label="Rate" value={n(d.rateNgn)} sup="₦" sub={`${spread >= 0 ? "+" : ""}${n(spread, 1)}% vs Coingecko’s ₦${n(d.marketRateNgn)}`} />
           <Stat icon={<IconReceipt />} label="Merchant gets" value={n(d.amountNgn, 0)} sup="₦" sub={payout} />
         </StatGrid>

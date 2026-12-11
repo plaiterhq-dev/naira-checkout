@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { VersionedTransaction } from "@solana/web3.js";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { ASSET_CODES, CURRENCIES, formatAsset, type AssetCode, type CurrencyCode } from "@/lib/currencies";
+import { ASSET_CODES, CURRENCIES, formatAsset, formatPayable, payableText, type AssetCode, type CurrencyCode } from "@/lib/currencies";
 import { PayPill, type Sending } from "./pay-pill";
 import { button, Card, Dot, IconCheck, IconClock, IconRate, IconTag, IconWallet, Stat, StatGrid } from "./ui";
 
@@ -78,7 +78,7 @@ export function PayCheckout({ id }: { id: string }) {
       wasOpen.current = false;
       setPhase("out");
       setPill((p) => ({
-        label: formatAsset(d.deposit!.amount, d.deposit!.asset),
+        label: formatPayable(d.deposit!.amount, d.deposit!.asset),
         to: name,
         image: d.images[d.deposit!.asset],
         ...p,
@@ -99,7 +99,7 @@ export function PayCheckout({ id }: { id: string }) {
       setPill(
         (p) =>
           p ?? {
-            label: formatAsset(d.deposit!.amount, d.deposit!.asset),
+            label: formatPayable(d.deposit!.amount, d.deposit!.asset),
             to: name,
             href: solscan(d.deposit!.seen_signature!),
             image: d.images[d.deposit!.asset],
@@ -197,7 +197,7 @@ export function PayCheckout({ id }: { id: string }) {
               <Stat
                 icon={<IconWallet />}
                 label="You pay"
-                value={d ? formatAsset(d.amount, d.asset).replace(` ${d.asset}`, "") : "…"}
+                value={d ? formatPayable(d.amount, d.asset).replace(` ${d.asset}`, "") : "…"}
                 sub={d ? `${d.asset} on Solana` : "Pick a coin"}
               />
               <Stat
@@ -251,7 +251,7 @@ export function PayCheckout({ id }: { id: string }) {
                         )}
                       </div>
                       <div className="mt-3 text-[15px]">
-                        {picking === a ? "Getting an address…" : exact ? `Exactly ${formatAsset(exact.amount, a)}` : `About ${formatAsset(x.amount, a)}`}
+                        {picking === a ? "Getting an address…" : exact ? `Exactly ${formatPayable(exact.amount, a)}` : `About ${formatAsset(x.amount, a)}`}
                       </div>
                       <div className="text-[13px] text-faint">
                         {!x.enabled
@@ -296,7 +296,7 @@ function DepositPanel({ d, checkoutId }: { d: DepositView; checkoutId: string })
     };
   }, [d.pay_url]);
   const copy = (what: "amount" | "address", text: string) => navigator.clipboard.writeText(text).then(() => setCopied(what));
-  const amountText = String(d.amount);
+  const amountText = payableText(d.amount, d.asset);
 
   return (
     <div className="rounded-2xl border border-line bg-side p-6 space-y-6">
@@ -311,7 +311,7 @@ function DepositPanel({ d, checkoutId }: { d: DepositView; checkoutId: string })
           <div className="space-y-1.5">
             <div className="text-[13px] text-faint">Send exactly</div>
             <div className="flex items-center gap-3">
-              <span className="text-[24px] leading-tight">{formatAsset(d.amount, d.asset)}</span>
+              <span className="text-[24px] leading-tight">{formatPayable(d.amount, d.asset)}</span>
               <button onClick={() => copy("amount", amountText)} className={button.ghost}>
                 {copied === "amount" ? "Copied" : "Copy"}
               </button>
@@ -404,7 +404,7 @@ function WalletPay({ d, checkoutId }: { d: DepositView; checkoutId: string }) {
             : step === "signing"
               ? "Approve in your wallet…"
               : publicKey
-                ? `Pay ${formatAsset(d.amount, d.asset)} from this wallet`
+                ? `Pay ${formatPayable(d.amount, d.asset)} from this wallet`
                 : "Pay from a browser wallet"}
       </button>
       {err && <span className="text-[13px] text-red">{err}</span>}
