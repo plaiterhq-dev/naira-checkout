@@ -358,6 +358,21 @@ async function markPaid(c: Checkout, d: Deposit, signature: string | null, payer
  * The checkout is paid once Busha has converted the coins to naira; seeing them arrive onchain, or Busha
  * reporting funds received, shows the buyer progress sooner.
  */
+/** The promise's result, or null if it fails or takes longer than ms. */
+function withinMs<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+}
+
+const solanaChecked = new Map<string, number>();
+/** True at most once every 15 seconds per deposit (per server instance), to spare the public Solana server. */
+function solanaDue(depositId: string) {
+  const now = Date.now();
+  if (now - (solanaChecked.get(depositId) ?? 0) < 15_000) return false;
+  solanaChecked.set(depositId, now);
+  if (solanaChecked.size > 5000) solanaChecked.clear();
+  return true;
+}
+
 export async function refreshCheckout(c: Checkout): Promise<{ checkout: Checkout; deposit: Deposit | null }> {
   if (c.status !== "open") return { checkout: c, deposit: c.depositId ? await getDeposit(c.depositId) : await latestDeposit(c.id) };
   const rows = await q(
@@ -367,17 +382,26 @@ export async function refreshCheckout(c: Checkout): Promise<{ checkout: Checkout
   );
   let current = c;
   for (const d of rows.map(toDeposit)) {
-    const t = await getTransfer(d.bushaId).catch(() => null);
+    // Busha and Solana are asked at the same time. Solana is only a hint for the buyer ("we see your payment"),
+    // so it's asked at most every 15 seconds per address, and not at all once Busha has the money.
     let seen = d.seenSignature ? { signature: d.seenSignature, payer: d.seenPayer } : null;
-    if (!seen && (d.status === "pending" || d.status === "expired" || ARRIVED.has(d.status))) seen = await seenOnSolana(d).catch(() => null);
+    const askSolana = !seen && (d.status === "pending" || d.status === "expired" || ARRIVED.has(d.status)) && solanaDue(d.id);
+    const [t, onChain] = await Promise.all([
+      getTransfer(d.bushaId).catch(() => null),
+      askSolana ? withinMs(seenOnSolana(d), 6000) : Promise.resolve(null),
+    ]);
+    seen ??= onChain;
     let status = (t?.status as DepositStatus | undefined) ?? d.status;
     // An address that ran out with nothing sent to it is finished, whatever Busha still says.
-    if (status === "pending" && !seen && new Date(d.expiresAt).getTime() < Date.now()) status = "expired";
+    // Only on a poll that actually looked on Solana, so a skipped check never hides coins that did arrive.
+    if (status === "pending" && !seen && askSolana && new Date(d.expiresAt).getTime() < Date.now()) status = "expired";
     await q(
       "update deposits set status = $2, seen_signature = coalesce($3, seen_signature), seen_payer = coalesce($4, seen_payer), updated_at = now() where id = $1",
       [d.id, status, seen?.signature ?? null, seen?.payer ?? null],
     );
     if (CONVERTED.has(status)) {
+      // Record the onchain transaction for the receipt, even if the throttle skipped Solana on this poll.
+      seen ??= await withinMs(seenOnSolana(d), 6000);
       current = await markPaid(current, { ...d, status }, seen?.signature ?? null, seen?.payer ?? null);
       break;
     }

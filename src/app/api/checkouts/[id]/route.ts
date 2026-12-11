@@ -9,12 +9,14 @@ import { getMerchant } from "@/lib/session";
 export async function GET(_req: Request, ctx: RouteContext<"/api/checkouts/[id]">) {
   const c0 = await getCheckout((await ctx.params).id);
   if (!c0) return Response.json({ error: "This payment link doesn't exist." }, { status: 404 });
-  const { checkout: c, deposit } = await refreshCheckout(c0).catch(() => ({ checkout: c0, deposit: null }));
-  const [m, images, market] = await Promise.all([
-    getMerchant(c.merchant),
+  // Busha, Solana and Coingecko are all asked at the same time.
+  const [{ checkout: c, deposit }, m, images, openMarket] = await Promise.all([
+    refreshCheckout(c0).catch(() => ({ checkout: c0, deposit: null })),
+    getMerchant(c0.merchant),
     getAssetImages(),
-    c.status === "open" ? marketQuote(c).catch(() => null) : Promise.resolve(null),
+    c0.status === "open" ? marketQuote(c0).catch(() => null) : Promise.resolve(null),
   ]);
+  const market = c.status === "open" ? openMarket : null;
   const name = m?.name || m?.handle || "Checkout";
   return Response.json({
     checkout: publicCheckout(c),
