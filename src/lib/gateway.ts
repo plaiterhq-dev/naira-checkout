@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import {
   ComputeBudgetProgram,
   LAMPORTS_PER_SOL,
@@ -330,7 +331,7 @@ async function seenOnSolana(d: Deposit) {
   const since = new Date(d.createdAt).getTime() / 1000 - 60;
   for (const s of sigs.reverse()) {
     if (s.err || (s.blockTime && s.blockTime < since)) continue;
-    const tx = await fetchTx(s.signature).catch(() => null);
+    const tx = await fetchTx(s.signature); // a failed fetch is an error, never "nothing found"
     if (tx && !tx.meta?.err && received(tx, d.address, d.asset) > 0) {
       return { signature: s.signature, payer: tx.transaction.message.accountKeys[0].pubkey.toBase58() };
     }
@@ -382,26 +383,51 @@ export async function refreshCheckout(c: Checkout): Promise<{ checkout: Checkout
   );
   let current = c;
   for (const d of rows.map(toDeposit)) {
-    // Busha and Solana are asked at the same time. Solana is only a hint for the buyer ("we see your payment"),
-    // so it's asked at most every 15 seconds per address, and not at all once Busha has the money.
+    // Busha and Solana are asked at the same time. Solana is only a hint for the buyer ("we see your payment")
+    // and the receipt's proof, so it's asked at most every 15 seconds per address, and the response waits for it
+    // at most 1.5 seconds: a slower answer is saved after the response, for the next poll.
     let seen = d.seenSignature ? { signature: d.seenSignature, payer: d.seenPayer } : null;
     const askSolana = !seen && (d.status === "pending" || d.status === "expired" || ARRIVED.has(d.status)) && solanaDue(d.id);
-    const [t, onChain] = await Promise.all([
+    // A Solana error rejects, and withinMs turns it into null: "didn't answer", never "nothing found".
+    const solana = askSolana ? seenOnSolana(d).then((r) => ({ r })) : null;
+    const [t, quick] = await Promise.all([
       getTransfer(d.bushaId).catch(() => null),
-      askSolana ? withinMs(seenOnSolana(d), 6000) : Promise.resolve(null),
+      solana ? withinMs(solana, 1500) : Promise.resolve(null),
     ]);
-    seen ??= onChain;
+    // Did Solana answer in time? (quick is null on a timeout, { r: null } when it answered "nothing yet".)
+    const solanaAnswered = quick !== null;
+    seen ??= quick?.r ?? null;
+    if (solana && !solanaAnswered) {
+      after(async () => {
+        const answer = await withinMs(solana, 6000);
+        if (!answer) return; // still no answer: the next due poll asks again
+        if (answer.r) {
+          await q(
+            "update deposits set seen_signature = coalesce(seen_signature, $2), seen_payer = coalesce(seen_payer, $3), updated_at = now() where id = $1",
+            [d.id, answer.r.signature, answer.r.payer],
+          );
+          // If the checkout was already marked paid without it, the receipt gets its onchain proof now.
+          await q(
+            "update checkouts set signature = coalesce(signature, $2), payer = coalesce(payer, $3) where deposit_id = $1",
+            [d.id, answer.r.signature, answer.r.payer],
+          );
+        } else if (new Date(d.expiresAt).getTime() < Date.now()) {
+          // Solana answered "nothing sent" for an address that has run out.
+          await q("update deposits set status = 'expired', updated_at = now() where id = $1 and status = 'pending' and seen_signature is null", [d.id]);
+        }
+      });
+    }
     let status = (t?.status as DepositStatus | undefined) ?? d.status;
     // An address that ran out with nothing sent to it is finished, whatever Busha still says.
     // Only on a poll that actually looked on Solana, so a skipped check never hides coins that did arrive.
-    if (status === "pending" && !seen && askSolana && new Date(d.expiresAt).getTime() < Date.now()) status = "expired";
+    if (status === "pending" && !seen && solanaAnswered && new Date(d.expiresAt).getTime() < Date.now()) status = "expired";
     await q(
       "update deposits set status = $2, seen_signature = coalesce($3, seen_signature), seen_payer = coalesce($4, seen_payer), updated_at = now() where id = $1",
       [d.id, status, seen?.signature ?? null, seen?.payer ?? null],
     );
     if (CONVERTED.has(status)) {
       // Record the onchain transaction for the receipt, even if the throttle skipped Solana on this poll.
-      seen ??= await withinMs(seenOnSolana(d), 6000);
+      seen ??= solana ? ((await withinMs(solana, 6000))?.r ?? null) : await withinMs(seenOnSolana(d), 6000);
       current = await markPaid(current, { ...d, status }, seen?.signature ?? null, seen?.payer ?? null);
       break;
     }
