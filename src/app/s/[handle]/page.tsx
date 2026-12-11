@@ -37,7 +37,7 @@ export default async function StorefrontPage({ params }: PageProps<"/s/[handle]"
           <span className="text-muted">Pay with USDC, USDT or SOL</span>
         </span>
       </TopBar>
-      <main className="flex-1 w-full max-w-[1000px] mx-auto px-5 pt-16 pb-24 space-y-10">
+      <main className="reveal flex-1 w-full max-w-[1000px] mx-auto px-5 pt-16 pb-24 space-y-10">
         <div className="flex items-center gap-4">
           <WalletAvatar address={m.id} size={48} />
           <div>
@@ -48,11 +48,11 @@ export default async function StorefrontPage({ params }: PageProps<"/s/[handle]"
         {products.length === 0 ? (
           <p className="text-[15px] text-faint">Nothing for sale yet.</p>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((p) => {
+          <div className="reveal-list grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map((p, i) => {
               const total = p.price * (1 + m.markup_pct / 100);
               return (
-                <div key={p.id} className="rounded-2xl border border-line bg-side overflow-hidden flex flex-col">
+                <div key={p.id} style={{ "--i": i } as React.CSSProperties} className="lift rounded-2xl border border-line bg-side overflow-hidden flex flex-col">
                   <ProductImage id={p.id} url={p.imageUrl} />
                   <div className="p-5 flex-1 flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-3">

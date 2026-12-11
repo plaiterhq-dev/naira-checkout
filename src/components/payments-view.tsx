@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatAsset, formatMoney, type AssetCode, type CurrencyCode } from "@/lib/currencies";
 import { RateChart } from "./rate-chart";
-import { Card, IconRate, IconReceipt, IconTag, IconWallet, Stat, StatGrid } from "./ui";
+import { Card, CardSkeleton, IconRate, IconReceipt, IconTag, IconWallet, Stat, StatGrid } from "./ui";
 
 type Payment = {
   id: string;
@@ -49,7 +49,7 @@ export function PaymentsView() {
     };
   }, []);
 
-  if (!data) return <p className="text-[15px] text-faint">Loading payments…</p>;
+  if (!data) return <CardSkeleton label="Loading payments" />;
   if (data.error) return <p className="text-[15px] text-red">{data.error}</p>;
 
   const { payments, history, bank } = data;
@@ -58,7 +58,7 @@ export function PaymentsView() {
   const avgSpread = payments.length ? payments.reduce((s, p) => s + spread(p), 0) / payments.length : 0;
 
   return (
-    <div className="space-y-8">
+    <div className="reveal space-y-8">
       {!bank && (
         <div className="rounded-2xl border border-line bg-side p-5 flex flex-wrap items-center justify-between gap-3 text-[15px]">
           <span>Add your bank account so we can send your naira.</span>
@@ -107,12 +107,12 @@ export function PaymentsView() {
                   <th className="font-normal px-5" />
                 </tr>
               </thead>
-              <tbody>
-                {payments.map((p) => {
+              <tbody className="reveal-list">
+                {payments.map((p, i) => {
                   const [label, tone] = payoutLabel[p.payout ?? ""] ?? ["Pending", "text-muted"];
                   const s = spread(p);
                   return (
-                    <tr key={p.id} className="border-b border-line last:border-0">
+                    <tr key={p.id} style={{ "--i": i } as React.CSSProperties} className="border-b border-line last:border-0 hover:bg-card/60">
                       <td className="px-5 h-14 text-muted whitespace-nowrap">
                         {p.paid_at ? new Date(p.paid_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "…"}
                       </td>

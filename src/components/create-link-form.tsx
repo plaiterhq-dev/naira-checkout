@@ -5,7 +5,8 @@ import { ASSETS, CURRENCIES, formatAsset, type AssetCode, type CurrencyCode } fr
 import { MARKUP_MAX_PCT } from "@/lib/quote";
 import { useMerchant } from "./merchant";
 import { linksChanged } from "./seller-shell";
-import { button, Card, field, IconRate, IconTag, IconWallet, Stat, StatGrid } from "./ui";
+import { Busy, button, Card, field, IconCheck, IconRate, IconTag, IconWallet, Stat, StatGrid } from "./ui";
+import { useFlash } from "@/lib/use-flash";
 
 type Prices = Record<AssetCode, { fiat: number; usd: number; updatedAt: number }>;
 
@@ -29,7 +30,7 @@ export function CreateLinkForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [link, setLink] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useFlash<boolean>(false);
 
   // Naira prices, to show what the merchant receives after conversion.
   useEffect(() => {
@@ -95,7 +96,7 @@ export function CreateLinkForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-8">
+    <form onSubmit={submit} className="reveal space-y-8">
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block space-y-2 sm:col-span-2">
           <span className="text-[15px] text-muted">What is it for?</span>
@@ -144,7 +145,7 @@ export function CreateLinkForm() {
           </button>
         </div>
         {markupOn && (
-          <label className="flex items-center gap-4">
+          <label className="flex items-center gap-4 morph-in">
             <input
               type="range"
               min={0}
@@ -181,17 +182,24 @@ export function CreateLinkForm() {
         )}
       </Card>
 
-      {error && <p className="text-[15px] text-red">{error}</p>}
+      {error && <p className="text-[15px] text-red flash">{error}</p>}
 
       {link ? (
-        <div className="rounded-2xl border border-line bg-side p-5 space-y-4">
+        <div className="rounded-2xl border border-green/30 bg-side p-5 space-y-4 morph-in">
           <div className="text-[15px]">
             Your link is ready <span className="text-faint">· send it to your customer</span>
           </div>
           <p className="text-[13px] text-faint break-all">{link}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))} className={button.primary}>
-              {copied ? "Copied" : "Copy link"}
+              {copied ? (
+                <span className="flash inline-flex items-center gap-1.5">
+                  <IconCheck />
+                  Copied
+                </span>
+              ) : (
+                "Copy link"
+              )}
             </button>
             <a href={link} className={button.ghost}>
               Open checkout
@@ -211,7 +219,7 @@ export function CreateLinkForm() {
         </div>
       ) : (
         <button disabled={busy || !title.trim() || !(amount > 0)} className={`${button.primary} w-full h-12`}>
-          {busy ? "Creating…" : "Create payment link"}
+          {busy ? <Busy>Creating…</Busy> : "Create payment link"}
         </button>
       )}
     </form>

@@ -2,7 +2,7 @@
 
 import { createContext, use, useCallback, useEffect, useState } from "react";
 import type { CurrencyCode } from "@/lib/currencies";
-import { button, field } from "./ui";
+import { Busy, button, field } from "./ui";
 
 export type MerchantView = {
   id: string;
@@ -64,7 +64,7 @@ export function SignInCard({ title = "Sign in", note }: { title?: string; note?:
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "code" | "verify" | "demo">("");
   const [error, setError] = useState("");
   const [demoOn, setDemoOn] = useState(false);
 
@@ -80,10 +80,10 @@ export function SignInCard({ title = "Sign in", note }: { title?: string; note?:
   }, []);
 
   async function tryDemo() {
-    setBusy(true);
+    setBusy("demo");
     setError("");
     const { ok, d } = await post("/api/auth/demo", {});
-    setBusy(false);
+    setBusy("");
     if (!ok) return setError(d.error ?? "The demo account isn't available.");
     setMerchant(d.merchant);
   }
@@ -95,26 +95,26 @@ export function SignInCard({ title = "Sign in", note }: { title?: string; note?:
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
+    setBusy("code");
     setError("");
     const { ok, d } = await post("/api/auth/code", { email });
-    setBusy(false);
+    setBusy("");
     if (!ok) return setError(d.error ?? "Couldn't send the code.");
     setSent(true);
   }
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
+    setBusy("verify");
     setError("");
     const { ok, d } = await post("/api/auth/verify", { email, code });
-    setBusy(false);
+    setBusy("");
     if (!ok) return setError(d.error ?? "That code didn't work.");
     setMerchant(d.merchant);
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-side p-6 space-y-5">
+    <div className="reveal rounded-2xl border border-line bg-side p-6 space-y-5">
       <div className="space-y-1">
         <div className="text-[15px]">{title}</div>
         <p className="text-[13px] text-faint">
@@ -132,12 +132,12 @@ export function SignInCard({ title = "Sign in", note }: { title?: string; note?:
             placeholder="you@yourshop.com"
             aria-label="Email"
           />
-          <button disabled={busy || !email.includes("@")} className={`${button.primary} h-11 whitespace-nowrap`}>
-            {busy ? "Sending…" : "Email me a code"}
+          <button disabled={busy !== "" || !email.includes("@")} className={`${button.primary} h-11 whitespace-nowrap`}>
+            {busy === "code" ? <Busy>Sending…</Busy> : "Email me a code"}
           </button>
         </form>
       ) : (
-        <form onSubmit={verify} className="space-y-3">
+        <form onSubmit={verify} className="space-y-3 morph-in">
           <p className="text-[14px] text-muted">
             We sent a 6-digit code to <span className="text-ink">{email}</span>.
           </p>
@@ -152,8 +152,8 @@ export function SignInCard({ title = "Sign in", note }: { title?: string; note?:
               aria-label="Sign-in code"
               autoFocus
             />
-            <button disabled={busy || code.length !== 6} className={`${button.primary} h-11 whitespace-nowrap`}>
-              {busy ? "Checking…" : "Sign in"}
+            <button disabled={busy !== "" || code.length !== 6} className={`${button.primary} h-11 whitespace-nowrap`}>
+              {busy === "verify" ? <Busy>Checking…</Busy> : "Sign in"}
             </button>
           </div>
           <button
@@ -168,12 +168,12 @@ export function SignInCard({ title = "Sign in", note }: { title?: string; note?:
           </button>
         </form>
       )}
-      {error && <p className="text-[14px] text-red">{error}</p>}
+      {error && <p className="text-[14px] text-red flash">{error}</p>}
       {demoOn && !sent && (
         <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3">
           <span className="text-[13px] text-faint">Judging or just looking? Use the demo merchant account, no email needed.</span>
-          <button type="button" disabled={busy} onClick={tryDemo} className={button.ghost}>
-            Try the demo account
+          <button type="button" disabled={busy !== ""} onClick={tryDemo} className={button.ghost}>
+            {busy === "demo" ? <Busy>Opening the demo…</Busy> : "Try the demo account"}
           </button>
         </div>
       )}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMerchant } from "./merchant";
-import { button, Card, field } from "./ui";
+import { Busy, button, Card, field } from "./ui";
 
 type Bank = { name: string; code: string };
 
@@ -122,19 +122,19 @@ export function BankCard() {
                 </label>
               </div>
               {name && (
-                <p className="text-[15px]">
+                <p className="text-[15px] flash">
                   Account name: <span className="text-green">{name}</span>
                 </p>
               )}
-              {error && <p className="text-[14px] text-red">{error}</p>}
+              {error && <p className="text-[14px] text-red flash">{error}</p>}
               <div className="flex flex-wrap gap-2">
                 {name ? (
                   <button disabled={busy} onClick={save} className={button.primary}>
-                    {busy ? "Saving…" : "This is my account, save it"}
+                    {busy ? <Busy>Saving…</Busy> : "This is my account, save it"}
                   </button>
                 ) : (
                   <button disabled={busy || !bankCode || acct.length !== 10} onClick={check} className={button.primary}>
-                    {busy ? "Checking…" : "Check account"}
+                    {busy ? <Busy>Checking…</Busy> : "Check account"}
                   </button>
                 )}
                 {merchant?.busha_recipient_id && (

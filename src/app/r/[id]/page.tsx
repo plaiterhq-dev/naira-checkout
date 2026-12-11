@@ -28,7 +28,7 @@ export default async function ReceiptPage({ params }: PageProps<"/r/[id]">) {
         {r ? (
           <ReceiptView r={r} />
         ) : (
-          <div className="rounded-2xl border border-line bg-side p-8 text-center space-y-2">
+          <div className="morph-in rounded-2xl border border-line bg-side p-8 text-center space-y-2">
             <p className="text-[15px]">We couldn’t find a paid checkout here.</p>
             <p className="text-[13px] text-faint">Receipts appear once a payment is confirmed.</p>
           </div>
@@ -47,7 +47,7 @@ function ReceiptView({ r }: { r: Receipt }) {
     r.payout?.status === "delivered" ? "In the merchant’s bank" : r.payout?.status === "failed" ? "Payout failed, retrying" : "On its way to the merchant’s bank";
 
   return (
-    <div className="space-y-8">
+    <div className="reveal space-y-8">
       <p className="text-center text-[15px]">
         <span className="text-faint">{when}</span> <Dot /> <span className="text-green">Paid</span>
       </p>

@@ -11,7 +11,7 @@ export function Mark() {
 /** Full logo: orb plus the Checkout wordmark (white, made for the dark background). Links home. */
 export function Logo() {
   return (
-    <Link href="/" className="shrink-0 rounded-md hover:opacity-80" aria-label="Checkout, make a payment link">
+    <Link href="/" className="press shrink-0 rounded-md hover:opacity-80" aria-label="Checkout, make a payment link">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.svg" alt="Checkout" className="h-[22px] w-auto" />
     </Link>
@@ -102,10 +102,69 @@ export function Card({
 
 export const button = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-lg bg-ink text-paper h-10 px-4 text-[15px] font-medium disabled:opacity-40 disabled:cursor-not-allowed",
+    "press inline-flex items-center justify-center gap-2 rounded-lg bg-ink text-paper h-10 px-4 text-[15px] font-medium hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-ink",
   ghost:
-    "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-card text-ink h-10 px-4 text-[15px] disabled:opacity-40",
+    "press inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-card text-ink h-10 px-4 text-[15px] hover:border-white/15 hover:bg-[#2a2926] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-line disabled:hover:bg-card",
 };
+
+/** A small ring that spins inside a busy button. */
+export function Spinner() {
+  return <span className="spinner" aria-hidden />;
+}
+
+/** Button text while it works: spinner plus a short line. */
+export function Busy({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <Spinner />
+      <span>{children}</span>
+    </>
+  );
+}
+
+/** A shimmering placeholder block. */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div className={`skeleton ${className}`} aria-hidden />;
+}
+
+/** Placeholder in the shape of a card with a stat grid, for pages still loading. */
+export function CardSkeleton({ label = "Loading" }: { label?: string }) {
+  return (
+    <div role="status" className="space-y-8">
+      <span className="sr-only">{label}…</span>
+      <Skeleton className="h-4 w-48 mx-auto" />
+      <div className="rounded-2xl border border-line bg-side overflow-hidden">
+        <div className="px-6 h-[70px] flex items-center gap-3 border-b border-line">
+          <Skeleton className="h-5 w-5 rounded-full" />
+          <Skeleton className="h-4 w-40" />
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-line">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="bg-side p-5 md:p-7 min-h-[200px] md:min-h-[255px] flex flex-col">
+              <Skeleton className="h-5 w-5" />
+              <Skeleton className="mt-5 h-4 w-16" />
+              <Skeleton className="mt-auto h-10 w-24" />
+              <Skeleton className="mt-4 h-3 w-28" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <Skeleton className="h-28 w-full rounded-2xl" />
+    </div>
+  );
+}
+
+/** Placeholder rows for lists and tables. */
+export function RowsSkeleton({ rows = 4, label = "Loading" }: { rows?: number; label?: string }) {
+  return (
+    <div role="status" className="space-y-3">
+      <span className="sr-only">{label}…</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-14 w-full rounded-xl" />
+      ))}
+    </div>
+  );
+}
 
 export const field =
   "w-full rounded-xl border border-line bg-side px-4 h-11 text-[15px] text-ink outline-none focus:border-faint";

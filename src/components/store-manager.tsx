@@ -5,7 +5,8 @@ import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
 import { MARKUP_MAX_PCT } from "@/lib/quote";
 import { BankCard } from "./bank-card";
 import { useMerchant } from "./merchant";
-import { button, Card, field } from "./ui";
+import { Busy, button, Card, field, Skeleton } from "./ui";
+import { useFlash } from "@/lib/use-flash";
 import { WalletAvatar } from "./wallet-avatar";
 
 type Product = {
@@ -29,7 +30,9 @@ export function StoreManager() {
   const [handle, setHandle] = useState(merchant?.handle ?? "");
   const [currency, setCurrency] = useState<CurrencyCode>(merchant?.currency ?? "NGN");
   const [markup, setMarkup] = useState(String(merchant?.markup_pct ?? 0));
-  const [saveMsg, setSaveMsg] = useState("");
+  const [saveMsg, setSaveMsg] = useFlash<string>("", 2400);
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<ReadonlySet<string>>(new Set());
   const [saveErr, setSaveErr] = useState("");
   const [products, setProducts] = useState<Product[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -53,7 +56,9 @@ export function StoreManager() {
     e.preventDefault();
     setSaveMsg("");
     setSaveErr("");
+    setSaving(true);
     const { ok, d } = await send("/api/me", "PATCH", { name, handle, currency, markup_pct: Number(markup) || 0 });
+    setSaving(false);
     if (!ok) setSaveErr(d.error ?? "Couldn't save.");
     else {
       setMerchant(d.merchant);
@@ -78,14 +83,21 @@ export function StoreManager() {
   }
 
   async function remove(id: string) {
+    if (removing.has(id)) return;
+    setRemoving((s) => new Set(s).add(id));
     const { ok } = await send(`/api/products/${id}`, "DELETE");
+    setRemoving((s) => {
+      const next = new Set(s);
+      next.delete(id);
+      return next;
+    });
     if (ok) setProducts((list) => (list ?? []).filter((p) => p.id !== id));
   }
 
   const storeUrl = merchant?.handle && origin ? `${origin}/s/${merchant.handle}` : "";
 
   return (
-    <div className="space-y-10">
+    <div className="reveal space-y-10">
       <BankCard />
 
       <Card title="Your store" info="Buyers see your store name. Your store address is the link you share.">
@@ -133,14 +145,16 @@ export function StoreManager() {
             </label>
           </div>
           </fieldset>
-          {saveErr && <p className="text-[14px] text-red">{saveErr}</p>}
+          {saveErr && <p className="text-[14px] text-red flash">{saveErr}</p>}
           <div className="flex flex-wrap items-center gap-3">
             {merchant?.demo ? (
               <span className="text-[14px] text-faint">Store settings can’t be changed in the demo account.</span>
             ) : (
-              <button className={button.primary}>Save store</button>
+              <button disabled={saving} className={button.primary}>
+                {saving ? <Busy>Saving…</Busy> : "Save store"}
+              </button>
             )}
-            {saveMsg && <span className="text-[14px] text-green">{saveMsg}</span>}
+            {saveMsg && <span className="text-[14px] text-green flash">{saveMsg}</span>}
             {storeUrl && (
               <a href={storeUrl} target="_blank" rel="noreferrer" className="text-[14px] text-muted underline underline-offset-2 hover:text-ink">
                 Open your store
@@ -166,7 +180,7 @@ export function StoreManager() {
         </div>
 
         {draft && (
-          <form onSubmit={saveProduct} className="rounded-2xl border border-line bg-side p-6 space-y-5">
+          <form onSubmit={saveProduct} className="rounded-2xl border border-line bg-side p-6 space-y-5 morph-in">
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="block space-y-2 sm:col-span-2">
                 <span className="text-[15px] text-muted">Name</span>
@@ -206,10 +220,10 @@ export function StoreManager() {
                 <input className={field} value={draft.image_url} onChange={(e) => setDraft({ ...draft, image_url: e.target.value })} placeholder="https://…" />
               </label>
             </div>
-            {draftErr && <p className="text-[14px] text-red">{draftErr}</p>}
+            {draftErr && <p className="text-[14px] text-red flash">{draftErr}</p>}
             <div className="flex gap-2">
               <button disabled={busy} className={button.primary}>
-                {busy ? "Saving…" : draft.id ? "Save product" : "Add product"}
+                {busy ? <Busy>Saving…</Busy> : draft.id ? "Save product" : "Add product"}
               </button>
               <button type="button" className={button.ghost} onClick={() => setDraft(null)}>
                 Cancel
@@ -219,13 +233,29 @@ export function StoreManager() {
         )}
 
         {products === null ? (
-          <p className="text-[15px] text-faint">Loading products…</p>
+          <div role="status" className="grid gap-4 sm:grid-cols-2">
+            <span className="sr-only">Loading products…</span>
+            {[0, 1].map((i) => (
+              <div key={i} className="rounded-2xl border border-line bg-side overflow-hidden">
+                <Skeleton className="aspect-[16/10] rounded-none" />
+                <div className="p-5 space-y-3">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-10 w-36" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : products.length === 0 ? (
           !draft && <p className="text-[15px] text-faint">No products yet. Add one and it appears in your store.</p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {products.map((p) => (
-              <div key={p.id} className="rounded-2xl border border-line bg-side overflow-hidden flex flex-col">
+          <div className="reveal-list grid gap-4 sm:grid-cols-2">
+            {products.map((p, i) => (
+              <div
+                key={p.id}
+                style={{ "--i": i } as React.CSSProperties}
+                className={`lift rounded-2xl border border-line bg-side overflow-hidden flex flex-col ${removing.has(p.id) ? "opacity-50" : ""}`}
+              >
                 <ProductImage id={p.id} url={p.imageUrl} />
                 <div className="p-5 flex-1 flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-3">
@@ -242,8 +272,8 @@ export function StoreManager() {
                     >
                       Edit
                     </button>
-                    <button className={button.ghost} onClick={() => remove(p.id)}>
-                      Remove
+                    <button className={button.ghost} disabled={removing.has(p.id)} onClick={() => remove(p.id)}>
+                      {removing.has(p.id) ? <Busy>Removing…</Busy> : "Remove"}
                     </button>
                   </div>
                 </div>
@@ -262,7 +292,7 @@ export function ProductImage({ id, url }: { id: string; url: string | null }) {
     <div className="aspect-[16/10] bg-card overflow-hidden">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className="h-full w-full object-cover" />
+        <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
       ) : (
         <WalletAvatar address={id} cover />
       )}

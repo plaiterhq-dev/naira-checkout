@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { button } from "./ui";
+import { Busy, button } from "./ui";
 
 /** Makes a fresh checkout for this product (its own held price) and opens it. */
 export function BuyButton({ handle, productId }: { handle: string; productId: string }) {
@@ -28,9 +28,9 @@ export function BuyButton({ handle, productId }: { handle: string; productId: st
   return (
     <div className="space-y-2">
       <button onClick={buy} disabled={busy} className={`${button.primary} w-full`}>
-        {busy ? "Opening checkout…" : "Buy"}
+        {busy ? <Busy>Opening checkout…</Busy> : "Buy"}
       </button>
-      {error && <p className="text-[13px] text-red">{error}</p>}
+      {error && <p className="text-[13px] text-red flash">{error}</p>}
     </div>
   );
 }

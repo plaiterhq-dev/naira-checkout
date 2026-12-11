@@ -7,7 +7,8 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { ASSET_CODES, CURRENCIES, formatAsset, formatPayable, payableText, type AssetCode, type CurrencyCode } from "@/lib/currencies";
 import { PayPill, type Sending } from "./pay-pill";
-import { button, Card, Dot, IconCheck, IconClock, IconRate, IconTag, IconWallet, Stat, StatGrid } from "./ui";
+import { Busy, button, Card, CardSkeleton, Dot, IconCheck, IconClock, IconRate, IconTag, IconWallet, Skeleton, Spinner, Stat, StatGrid } from "./ui";
+import { useFlash } from "@/lib/use-flash";
 
 type CheckoutView = {
   id: string;
@@ -158,7 +159,7 @@ export function PayCheckout({ id }: { id: string }) {
   }
 
   if (error) return <p className="text-[15px] text-red">{error}</p>;
-  if (!data) return <p className="text-[15px] text-faint">Loading the payment…</p>;
+  if (!data) return <CardSkeleton label="Loading the payment" />;
 
   const c = data.checkout;
   const paid = c.status === "paid" || c.status === "settled";
@@ -180,7 +181,7 @@ export function PayCheckout({ id }: { id: string }) {
           <PaidView c={c} merchant={data.merchant.name || data.merchant.handle || "the merchant"} />
         </div>
       ) : (
-        <div className={`space-y-8 ${phase === "out" ? "morph-out" : ""}`}>
+        <div className={`reveal space-y-8 ${phase === "out" ? "morph-out" : ""}`}>
           <p className="text-center text-[15px]">
             <span className="text-faint">{today}</span> <Dot /> <span>Payment request</span>
           </p>
@@ -232,9 +233,9 @@ export function PayCheckout({ id }: { id: string }) {
                       disabled={!x.enabled || picking !== null}
                       onClick={() => pick(a)}
                       title={x.reason}
-                      className={`text-left rounded-2xl border p-4 transition-colors ${
-                        !x.enabled ? "opacity-40 border-line" : on ? "border-ink/40 bg-card" : "border-line bg-side hover:bg-card"
-                      }`}
+                      className={`text-left rounded-2xl border p-4 ${
+                        !x.enabled ? "opacity-40 border-line cursor-not-allowed" : `lift press ${on ? "border-ink/40 bg-card" : "border-line bg-side hover:bg-card"}`
+                      } ${picking !== null && picking !== a ? "opacity-60" : ""}`}
                     >
                       <div className="flex items-center gap-2.5 text-[15px]">
                         {data.images[a] ? (
@@ -245,13 +246,17 @@ export function PayCheckout({ id }: { id: string }) {
                         )}
                         {a}
                         {on && (
-                          <span className="ml-auto text-green">
+                          <span className="ml-auto text-green flash">
                             <IconCheck />
                           </span>
                         )}
                       </div>
                       <div className="mt-3 text-[15px]">
-                        {picking === a ? "Getting an address…" : exact ? `Exactly ${formatPayable(exact.amount, a)}` : `About ${formatAsset(x.amount, a)}`}
+                        {picking === a ? (
+                          <span className="inline-flex items-center gap-2 text-muted">
+                            <Spinner /> Getting an address…
+                          </span>
+                        ) : exact ? `Exactly ${formatPayable(exact.amount, a)}` : `About ${formatAsset(x.amount, a)}`}
                       </div>
                       <div className="text-[13px] text-faint">
                         {!x.enabled
@@ -264,7 +269,7 @@ export function PayCheckout({ id }: { id: string }) {
                   );
                 })}
               </div>
-              {pickError && <p className="text-[14px] text-red">{pickError}</p>}
+              {pickError && <p className="text-[14px] text-red flash">{pickError}</p>}
             </div>
           )}
 
@@ -272,7 +277,7 @@ export function PayCheckout({ id }: { id: string }) {
             live ? (
               <DepositPanel d={d} checkoutId={c.id} />
             ) : (
-              <Expired d={d} onRenew={() => pick(d.asset)} />
+              <Expired d={d} busy={picking !== null} onRenew={() => pick(d.asset)} />
             )
           ) : (
             <p className="text-center text-[13px] text-faint">Pick a coin to get a payment address. You’ll have a few minutes to send it.</p>
@@ -287,7 +292,7 @@ export function PayCheckout({ id }: { id: string }) {
 /** The address, amount and QR the buyer pays to, with a live status line. */
 function DepositPanel({ d, checkoutId }: { d: DepositView; checkoutId: string }) {
   const [qr, setQr] = useState({ url: "", img: "" });
-  const [copied, setCopied] = useState<"" | "amount" | "address">("");
+  const [copied, setCopied] = useFlash<"" | "amount" | "address">("");
   useEffect(() => {
     let live = true;
     QRCode.toDataURL(d.pay_url, { margin: 1, width: 440, color: { dark: "#141412", light: "#ffffff" } }).then((img) => live && setQr({ url: d.pay_url, img }));
@@ -302,9 +307,11 @@ function DepositPanel({ d, checkoutId }: { d: DepositView; checkoutId: string })
     <div className="rounded-2xl border border-line bg-side p-6 space-y-6">
       <div className="grid gap-6 sm:grid-cols-[220px_1fr] items-start">
         <div className="rounded-xl bg-white p-2 w-[220px] h-[220px] mx-auto sm:mx-0">
-          {qr.url === d.pay_url && (
+          {qr.url === d.pay_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qr.img} alt={`QR code to pay ${amountText} ${d.asset}`} className="h-full w-full" />
+            <img src={qr.img} alt={`QR code to pay ${amountText} ${d.asset}`} className="h-full w-full morph-in" />
+          ) : (
+            <Skeleton className="h-full w-full" />
           )}
         </div>
         <div className="space-y-5 min-w-0">
@@ -312,8 +319,8 @@ function DepositPanel({ d, checkoutId }: { d: DepositView; checkoutId: string })
             <div className="text-[13px] text-faint">Send exactly</div>
             <div className="flex items-center gap-3">
               <span className="text-[24px] leading-tight">{formatPayable(d.amount, d.asset)}</span>
-              <button onClick={() => copy("amount", amountText)} className={button.ghost}>
-                {copied === "amount" ? "Copied" : "Copy"}
+              <button onClick={() => copy("amount", amountText)} className={`${button.ghost} min-w-[92px]`}>
+                {copied === "amount" ? <CopiedLabel /> : "Copy"}
               </button>
             </div>
           </div>
@@ -321,8 +328,8 @@ function DepositPanel({ d, checkoutId }: { d: DepositView; checkoutId: string })
             <div className="text-[13px] text-faint">To this address</div>
             <div className="flex items-start gap-3">
               <span className="text-[15px] break-all flex-1 min-w-0">{d.address}</span>
-              <button onClick={() => copy("address", d.address)} className={`${button.ghost} shrink-0`}>
-                {copied === "address" ? "Copied" : "Copy"}
+              <button onClick={() => copy("address", d.address)} className={`${button.ghost} shrink-0 min-w-[92px]`}>
+                {copied === "address" ? <CopiedLabel /> : "Copy"}
               </button>
             </div>
           </div>
@@ -397,30 +404,32 @@ function WalletPay({ d, checkoutId }: { d: DepositView; checkoutId: string }) {
   return (
     <div className="flex flex-col items-end gap-1">
       <button onClick={pay} disabled={step !== "idle" || connecting} className={button.ghost}>
-        {connecting
-          ? "Connecting…"
-          : step === "building"
-            ? "Preparing…"
-            : step === "signing"
-              ? "Approve in your wallet…"
-              : publicKey
-                ? `Pay ${formatPayable(d.amount, d.asset)} from this wallet`
-                : "Pay from a browser wallet"}
+        {connecting ? (
+          <Busy>Connecting…</Busy>
+        ) : step === "building" ? (
+          <Busy>Preparing…</Busy>
+        ) : step === "signing" ? (
+          <Busy>Approve in your wallet…</Busy>
+        ) : publicKey ? (
+          `Pay ${formatPayable(d.amount, d.asset)} from this wallet`
+        ) : (
+          "Pay from a browser wallet"
+        )}
       </button>
-      {err && <span className="text-[13px] text-red">{err}</span>}
+      {err && <span className="text-[13px] text-red flash">{err}</span>}
     </div>
   );
 }
 
-function Expired({ d, onRenew }: { d: DepositView; onRenew: () => void }) {
+function Expired({ d, busy, onRenew }: { d: DepositView; busy: boolean; onRenew: () => void }) {
   return (
     <div className="rounded-2xl border border-line bg-side p-6 flex flex-wrap items-center justify-between gap-4">
       <div className="space-y-1">
         <div className="text-[15px]">This address expired</div>
         <p className="text-[13px] text-faint">Don’t send to it any more. Get a fresh address and amount.</p>
       </div>
-      <button onClick={onRenew} className={button.primary}>
-        Get a new {d.asset} address
+      <button onClick={onRenew} disabled={busy} className={button.primary}>
+        {busy ? <Busy>Getting an address…</Busy> : `Get a new ${d.asset} address`}
       </button>
     </div>
   );
@@ -480,5 +489,15 @@ function PaidView({ c, merchant }: { c: CheckoutView; merchant: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Copied", with a tick that pops in. */
+function CopiedLabel() {
+  return (
+    <span className="flash inline-flex items-center gap-1.5 text-green">
+      <IconCheck />
+      Copied
+    </span>
   );
 }

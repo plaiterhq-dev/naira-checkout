@@ -41,6 +41,142 @@ body {
   color: var(--faint);
 }
 
+/* Interaction polish: soft colour changes everywhere, a clear keyboard focus ring. */
+@layer base {
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :focus-visible {
+    outline: 2px solid rgb(231 230 228 / 0.55);
+    outline-offset: 2px;
+  }
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+}
+
+@layer components {
+/* Page reveal: direct children rise in, one after another. */
+.reveal > * {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.reveal > :nth-child(2) { animation-delay: 70ms; }
+.reveal > :nth-child(3) { animation-delay: 140ms; }
+.reveal > :nth-child(4) { animation-delay: 210ms; }
+.reveal > :nth-child(5) { animation-delay: 280ms; }
+.reveal > :nth-child(6) { animation-delay: 350ms; }
+.reveal > :nth-child(n + 7) { animation-delay: 400ms; }
+/* Things that appear later (errors, results) show at once, not after the stagger. */
+.reveal > .flash,
+.reveal > .morph-in {
+  animation-delay: 0s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+}
+/* Lists (rows, product cards) reveal with a shorter step. */
+.reveal-list > * {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 40ms);
+}
+
+/* Cards that respond to the pointer: a small lift and a brighter edge. */
+.lift {
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 220ms, background-color 220ms, box-shadow 220ms, opacity 220ms;
+}
+@media (hover: hover) {
+  .lift:not(:disabled):hover {
+    transform: translateY(-3px);
+    border-color: rgb(255 255 255 / 0.13);
+    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.8);
+  }
+}
+.lift:not(:disabled):active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+/* Press feedback for buttons. */
+.press:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Loading placeholders with a soft shimmer. */
+.skeleton {
+  border-radius: 10px;
+  background: linear-gradient(100deg, var(--card) 30%, rgb(255 255 255 / 0.07) 50%, var(--card) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Small spinner for buttons that are working. */
+.spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* "Copied" and other short confirmations pop in. */
+.flash {
+  animation: flash 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+@keyframes flash {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+/* Thin bar across the top while a page or action is loading. */
+.top-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--purple), var(--green), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: sweep 1.1s ease-in-out infinite;
+}
+@keyframes sweep {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+}
+
 /* Big figures in the stat grid, as in the reference. */
 .figure {
   font-family: var(--font-instrument), Georgia, serif;
@@ -166,6 +302,21 @@ body {
   }
   .morph-out {
     animation: none;
+  }
+  .reveal > *,
+  .reveal-list > *,
+  .flash {
+    animation: none;
+  }
+  .lift:not(:disabled):hover,
+  .lift:not(:disabled):active,
+  .press:not(:disabled):active {
+    transform: none;
+  }
+  .skeleton,
+  .spinner,
+  .top-progress {
+    animation-duration: 3s;
   }
   .morph-in,
   .pop-in,

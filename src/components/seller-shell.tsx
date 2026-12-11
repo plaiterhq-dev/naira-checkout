@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
 import { MerchantProvider, signOutMerchant, SignInCard, useMerchant } from "./merchant";
-import { Attribution, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo } from "./ui";
+import { Attribution, CardSkeleton, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo, Skeleton } from "./ui";
 
 type LinkRow = { id: string; title: string; amount: number; currency: CurrencyCode; status: string };
 
@@ -54,9 +54,10 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
   const nav = (href: string, key: Section, icon: React.ReactNode, label: string) => (
     <Link
       href={href}
-      className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] ${active === key ? "bg-card" : "hover:bg-card"}`}
+      aria-current={active === key ? "page" : undefined}
+      className={`press group flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] ${active === key ? "bg-card" : "text-muted hover:text-ink hover:bg-card"}`}
     >
-      <span className="text-muted">{icon}</span>
+      <span className={`transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 ${active === key ? "text-ink" : "text-muted"}`}>{icon}</span>
       {label}
     </Link>
   );
@@ -80,20 +81,33 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
             <span>Your links</span> <span className="text-faint">{merchant ? rows.length : ""}</span>
           </div>
           <div className="flex-1 overflow-y-auto px-4 pb-4">
-            {!merchant ? (
+            {merchant && !links ? (
+              <div className="space-y-2 px-1" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-10" />
+                ))}
+              </div>
+            ) : !merchant ? (
               <p className="px-3 text-[13px] text-faint">Sign in to see the links you’ve made.</p>
             ) : rows.length === 0 ? (
               <p className="px-3 text-[13px] text-faint">Links you create appear here.</p>
             ) : (
-              rows.map((l) => (
-                <a key={l.id} href={`/c/${l.id}`} className="flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] hover:bg-card">
+              <div className="reveal-list">
+              {rows.map((l, i) => (
+                <a
+                  key={l.id}
+                  href={`/c/${l.id}`}
+                  style={{ "--i": i } as React.CSSProperties}
+                  className="press flex items-center gap-3 h-10 px-3 rounded-xl text-[15px] hover:bg-card"
+                >
                   <span className={l.status === "open" ? "text-faint" : "text-green"}>
                     <IconLink />
                   </span>
                   <span className="flex-1 truncate">{l.title}</span>
                   <span className="text-faint">{short(l.amount, l.currency)}</span>
                 </a>
-              ))
+              ))}
+              </div>
             )}
           </div>
           {merchant && (
@@ -125,7 +139,7 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
 /** Shows the sign-in card until a merchant is signed in. */
 export function SignedIn({ children, note }: { children: React.ReactNode; note?: string }) {
   const { merchant, loading } = useMerchant();
-  if (loading) return <p className="text-[15px] text-faint">Loading…</p>;
+  if (loading) return <CardSkeleton />;
   if (!merchant) return <SignInCard note={note} />;
   return <>{children}</>;
 }
