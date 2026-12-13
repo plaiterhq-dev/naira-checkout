@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { formatAsset, formatMoney, type AssetCode, type CurrencyCode } from "@/lib/currencies";
+import { formatAsset, formatMoney, shortAmount, type AssetCode, type CurrencyCode } from "@/lib/currencies";
+import { useMerchant } from "./merchant";
 import { RateChart } from "./rate-chart";
 import { Card, CardSkeleton, IconRate, IconReceipt, IconTag, IconWallet, Stat, StatGrid } from "./ui";
 
@@ -36,6 +37,8 @@ const payoutLabel: Record<string, [string, string]> = {
 const spread = (p: Payment) => (p.market_rate > 0 ? ((p.rate - p.market_rate) / p.market_rate) * 100 : 0);
 
 export function PaymentsView() {
+  const { merchant } = useMerchant();
+  const demo = Boolean(merchant?.demo);
   const [data, setData] = useState<Data | null>(null);
 
   useEffect(() => {
@@ -59,21 +62,29 @@ export function PaymentsView() {
 
   return (
     <div className="reveal space-y-8">
-      {!bank && (
-        <div className="rounded-2xl border border-line bg-side p-5 flex flex-wrap items-center justify-between gap-3 text-[15px]">
-          <span>Add your bank account so we can send your naira.</span>
-          <Link href="/store#bank" className="underline underline-offset-2 text-muted hover:text-ink">
-            Add bank account
-          </Link>
-        </div>
-      )}
+      {!bank &&
+        (demo ? (
+          <div className="rounded-2xl border border-line bg-side p-5 space-y-1">
+            <div className="text-[15px]">This is the demo store, so no bank account is linked.</div>
+            <p className="text-[13px] text-faint">
+              Payments still confirm on Solana and get a receipt. Their naira is held in Busha and isn’t sent to a bank.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-line bg-side p-5 flex flex-wrap items-center justify-between gap-3 text-[15px]">
+            <span>Add your bank account so we can send your naira.</span>
+            <Link href="/store#bank" className="underline underline-offset-2 text-muted hover:text-ink">
+              Add bank account
+            </Link>
+          </div>
+        ))}
 
       <Card title="All payments" info="Buyers paid in crypto; Busha converted it to naira for your bank. Rates are compared with Coingecko's market rate.">
         <StatGrid>
-          <Stat icon={<IconReceipt />} label="Payments" value={String(payments.length)} sub="Confirmed" />
-          <Stat icon={<IconTag />} label="Naira earned" value={n(naira, 0)} sup="₦" sub="After conversion" />
-          <Stat icon={<IconWallet />} label="In your bank" value={n(inBank, 0)} sup="₦" sub={naira - inBank > 0 ? `₦${n(naira - inBank, 0)} on its way` : "All paid out"} />
-          <Stat icon={<IconRate />} label="Rate vs market" value={`${avgSpread >= 0 ? "+" : ""}${n(avgSpread, 1)}%`} sub="Average, against Coingecko" />
+          <Stat icon={<IconReceipt />} label="Payments" value={String(payments.length)} />
+          <Stat icon={<IconTag />} label="Naira earned" value={n(naira, 0)} sup="₦" />
+          <Stat icon={<IconWallet />} label="In your bank" value={n(inBank, 0)} sup="₦" sub={!bank ? (demo ? "Demo, not paid out" : "Waiting for your bank") : naira - inBank > 0 ? `₦${shortAmount(naira - inBank)} on its way` : "All paid out"} />
+          <Stat icon={<IconRate />} label="Rate vs Coingecko" value={`${avgSpread >= 0 ? "+" : ""}${n(avgSpread, 1)}%`} />
         </StatGrid>
       </Card>
 
@@ -109,7 +120,8 @@ export function PaymentsView() {
               </thead>
               <tbody className="reveal-list">
                 {payments.map((p, i) => {
-                  const [label, tone] = payoutLabel[p.payout ?? ""] ?? ["Pending", "text-muted"];
+                  const [label, tone] =
+                    !bank && demo && p.payout === "awaiting_bank" ? ["Held, demo store", "text-muted"] : (payoutLabel[p.payout ?? ""] ?? ["Pending", "text-muted"]);
                   const s = spread(p);
                   return (
                     <tr key={p.id} style={{ "--i": i } as React.CSSProperties} className="border-b border-line last:border-0 hover:bg-card/60">

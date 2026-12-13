@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { VersionedTransaction } from "@solana/web3.js";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { ASSET_CODES, CURRENCIES, formatAsset, formatPayable, payableText, type AssetCode, type CurrencyCode } from "@/lib/currencies";
+import { ASSET_CODES, CURRENCIES, formatAsset, formatPayable, payableText, shortAmount, type AssetCode, type CurrencyCode } from "@/lib/currencies";
 import { PayPill, type Sending } from "./pay-pill";
 import { Busy, button, Card, CardSkeleton, Dot, IconCheck, IconClock, IconRate, IconTag, IconWallet, Skeleton, Spinner, Stat, StatGrid } from "./ui";
 import { useFlash } from "@/lib/use-flash";
@@ -193,7 +193,7 @@ export function PayCheckout({ id }: { id: string }) {
                 label="Price"
                 value={n(c.total, c.total % 1 ? 2 : 0)}
                 sup={sym}
-                sub={c.currency !== "NGN" && naira ? `About ₦${n(naira, 0)}` : c.markup_pct > 0 ? `Incl. ${c.markup_pct}% markup` : "Set by the seller"}
+                sub={c.currency !== "NGN" && naira ? `About ₦${shortAmount(naira)}` : c.markup_pct > 0 ? `+${c.markup_pct}% markup` : undefined}
               />
               <Stat
                 icon={<IconWallet />}
@@ -206,13 +206,13 @@ export function PayCheckout({ id }: { id: string }) {
                 label="Rate"
                 value={d ? n(d.rate_ngn) : data.market ? n(data.market.coins.USDC.marketRateNgn) : "…"}
                 sup="₦"
-                sub={d ? `${spread >= 0 ? "+" : ""}${n(spread, 1)}% vs Coingecko` : "Coingecko, per USDC"}
+                sub={d ? `${spread >= 0 ? "+" : ""}${n(spread, 1)}% vs market` : "Coingecko rate"}
               />
               <Stat
                 icon={<IconClock />}
                 label="Time left"
                 value={d ? clock : "…"}
-                sub={d && !live ? <span className="text-red">Address expired</span> : d ? "To send the payment" : "Starts when you pick"}
+                sub={d && !live ? <span className="text-red">Address expired</span> : d ? undefined : "After you pick"}
               />
             </StatGrid>
           </Card>
@@ -456,19 +456,24 @@ function PaidView({ c, merchant }: { c: CheckoutView; merchant: string }) {
         </p>
       </div>
 
-      <Card title={c.title} info="Your payment arrived and was converted for the merchant.">
+      <Card title={c.title} info="Your payment arrived and was converted for the merchant. Market is Coingecko’s rate.">
         <StatGrid>
-          <Stat icon={<IconTag />} label="Price" value={n(c.total, c.total % 1 ? 2 : 0)} sup={CURRENCIES[c.currency].symbol} sub={c.currency} />
+          <Stat icon={<IconTag />} label="Price" value={n(c.total, c.total % 1 ? 2 : 0)} sup={CURRENCIES[c.currency].symbol} />
           <Stat
             icon={<IconWallet />}
             label="You paid"
             value={c.paid_amount && c.asset ? formatAsset(c.paid_amount, c.asset).replace(` ${c.asset}`, "") : "…"}
             sub={c.asset ?? ""}
           />
-          <Stat icon={<IconRate />} label="Rate" value={c.rate_ngn ? n(c.rate_ngn) : "…"} sup="₦" sub={c.market_rate_ngn ? `Coingecko ₦${n(c.market_rate_ngn)}` : ""} />
-          <Stat icon={<IconCheck />} label="Status" value="Paid" sub="Confirmed" />
+          <Stat icon={<IconRate />} label="Rate" value={c.rate_ngn ? n(c.rate_ngn) : "…"} sup="₦" sub={c.rate_ngn && c.market_rate_ngn ? vsMarket(c.rate_ngn, c.market_rate_ngn) : ""} />
+          <Stat icon={<IconCheck />} label="Status" value="Paid" />
         </StatGrid>
       </Card>
+      {c.market_rate_ngn && c.asset ? (
+        <p className="-mt-4 text-center text-[13px] text-faint">
+          Market rate from Coingecko: ₦{n(c.market_rate_ngn)} per {c.asset}
+        </p>
+      ) : null}
 
       <div className={`rounded-2xl border border-line bg-side p-6 flex flex-col gap-4 justify-between ${c.success_url ? "" : "sm:flex-row sm:items-center"}`}>
         <div className="flex items-center gap-3 text-[15px]">
@@ -500,4 +505,10 @@ function CopiedLabel() {
       Copied
     </span>
   );
+}
+
+/** How far a rate was from Coingecko's market rate, e.g. "+0.4% vs market". */
+function vsMarket(rate: number, market: number) {
+  const pct = ((rate - market) / market) * 100;
+  return `${pct >= 0 ? "+" : ""}${n(pct, 1)}% vs market`;
 }

@@ -44,7 +44,13 @@ function ReceiptView({ r }: { r: Receipt }) {
   const spread = ((d.rateNgn - d.marketRateNgn) / d.marketRateNgn) * 100;
   const when = new Date(c.paidAt!).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
   const payout =
-    r.payout?.status === "delivered" ? "In the merchant’s bank" : r.payout?.status === "failed" ? "Payout failed, retrying" : "On its way to the merchant’s bank";
+    r.payout?.status === "delivered"
+      ? "In their bank"
+      : r.payout?.status === "failed"
+        ? "Payout failed"
+        : r.payout?.status === "awaiting_bank"
+          ? "Awaiting bank"
+          : "On its way";
 
   return (
     <div className="reveal space-y-8">
@@ -52,14 +58,17 @@ function ReceiptView({ r }: { r: Receipt }) {
         <span className="text-faint">{when}</span> <Dot /> <span className="text-green">Paid</span>
       </p>
 
-      <Card title={c.title} info="The price, what the buyer sent on Solana, and the naira the merchant receives.">
+      <Card title={c.title} info="The price, what the buyer sent on Solana, and the naira the merchant receives. Market is Coingecko’s rate.">
         <StatGrid>
-          <Stat icon={<IconTag />} label="Price" value={n(total, total % 1 ? 2 : 0)} sup={CURRENCIES[c.currency].symbol} sub={c.markupPct > 0 ? `Incl. ${c.markupPct}% markup` : c.currency} />
+          <Stat icon={<IconTag />} label="Price" value={n(total, total % 1 ? 2 : 0)} sup={CURRENCIES[c.currency].symbol} sub={c.markupPct > 0 ? `+${c.markupPct}% markup` : undefined} />
           <Stat icon={<IconWallet />} label="Buyer sent" value={formatPayable(d.amount, d.asset).replace(` ${d.asset}`, "")} sub={`${d.asset} on Solana`} />
-          <Stat icon={<IconRate />} label="Rate" value={n(d.rateNgn)} sup="₦" sub={`${spread >= 0 ? "+" : ""}${n(spread, 1)}% vs Coingecko’s ₦${n(d.marketRateNgn)}`} />
+          <Stat icon={<IconRate />} label="Rate" value={n(d.rateNgn)} sup="₦" sub={`${spread >= 0 ? "+" : ""}${n(spread, 1)}% vs market`} />
           <Stat icon={<IconReceipt />} label="Merchant gets" value={n(d.amountNgn, 0)} sup="₦" sub={payout} />
         </StatGrid>
       </Card>
+      <p className="-mt-4 text-center text-[13px] text-faint">
+        Market rate from Coingecko: ₦{n(d.marketRateNgn)} per {d.asset}
+      </p>
 
       <div className="rounded-2xl border border-line bg-side divide-y divide-line text-[15px]">
         <Row label="Paid to" value={r.merchantName ?? "Merchant"} />

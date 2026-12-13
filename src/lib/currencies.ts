@@ -52,3 +52,9 @@ export function formatAsset(n: number, asset: AssetCode) {
   const max = asset === "SOL" ? 6 : 2;
   return `${new Intl.NumberFormat("en-US", { minimumFractionDigits: asset === "SOL" ? 0 : 2, maximumFractionDigits: max }).format(n)} ${asset}`;
 }
+
+/** Whole amounts for tight spaces: 950,000 stays as is, 1,250,000 becomes 1.3m. */
+export function shortAmount(v: number) {
+  if (Math.abs(v) >= 1_000_000) return `${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 1 }).format(v / 1_000_000)}m`;
+  return new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 }).format(v);
+}

@@ -52,14 +52,25 @@ export function Stat({
         {sup && <span className="figure text-[18px] md:text-[22px] text-ink pt-0.5">{sup}</span>}
         <span className="figure text-[34px] md:text-[44px] text-ink">{value}</span>
       </div>
-      {sub && <div className="mt-3 md:mt-4 text-[13px] md:text-[15px] text-muted">{sub}</div>}
+      {/* The line is always there, empty or not, so numbers line up across a row. */}
+      <div
+        title={typeof sub === "string" ? sub : undefined}
+        className="mt-3 md:mt-4 h-[18px] md:h-[22px] leading-[18px] md:leading-[22px] text-[13px] md:text-[15px] text-muted whitespace-nowrap overflow-hidden text-ellipsis"
+      >
+        {sub}
+      </div>
     </div>
   );
 }
 
 /** Hairline grid of stats, as in the reference's performance card. */
 export function StatGrid({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-line">{children}</div>;
+  // Four across only when the card itself is wide enough, so labels and sub-lines never squeeze.
+  return (
+    <div className="@container">
+      <div className="grid grid-cols-2 @2xl:grid-cols-4 gap-px bg-line">{children}</div>
+    </div>
+  );
 }
 
 export function Attribution() {
@@ -138,15 +149,17 @@ export function CardSkeleton({ label = "Loading" }: { label?: string }) {
           <Skeleton className="h-5 w-5 rounded-full" />
           <Skeleton className="h-4 w-40" />
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-line">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="bg-side p-5 md:p-7 min-h-[200px] md:min-h-[255px] flex flex-col">
-              <Skeleton className="h-5 w-5" />
-              <Skeleton className="mt-5 h-4 w-16" />
-              <Skeleton className="mt-auto h-10 w-24" />
-              <Skeleton className="mt-4 h-3 w-28" />
-            </div>
-          ))}
+        <div className="@container">
+          <div className="grid grid-cols-2 @2xl:grid-cols-4 gap-px bg-line">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="bg-side p-5 md:p-7 min-h-[200px] md:min-h-[255px] flex flex-col">
+                <Skeleton className="h-5 w-5" />
+                <Skeleton className="mt-5 h-4 w-16" />
+                <Skeleton className="mt-auto h-10 w-24" />
+                <Skeleton className="mt-4 h-3 w-28" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       <Skeleton className="h-28 w-full rounded-2xl" />
