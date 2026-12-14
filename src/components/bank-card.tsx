@@ -67,7 +67,10 @@ export function BankCard() {
       <Card title="Bank account" info="Customers pay in crypto; it's converted to naira and sent here.">
         <div className="p-6 space-y-5">
           {demo && !merchant?.busha_recipient_id ? (
-            <p className="text-[14px] text-faint">The demo account’s bank account is set by its owner and can’t be changed here.</p>
+            <div className="space-y-1">
+              <div className="text-[15px]">This is the demo store, so no bank account is linked.</div>
+              <p className="text-[13px] text-faint">Naira from its payments is held in Busha and isn’t sent to a bank. Bank details can’t be added in the demo account.</p>
+            </div>
           ) : !editing && merchant?.busha_recipient_id ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
