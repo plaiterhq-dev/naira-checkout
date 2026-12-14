@@ -14,9 +14,9 @@ Built for the Coingecko x Superteam "Long Tail" hackathon, Consumer Apps track.
 
 ## Why
 
-More and more Nigerian shoppers hold stablecoins, but a small shop selling clothes can't take them: it needs naira in the bank, at a fair rate, without learning wallets. Today that means agreeing a rate over chat, the buyer sending coins to someone's personal wallet, and the seller cashing out by hand.
+Most Nigerian merchants have never used crypto, and taking it today means wallets, seed phrases, networks and gas fees. Yet many of their customers, at home and abroad, would rather pay in dollar stablecoins. So a seller with customers in London or Houston asks for an international bank transfer, waits days and pays fees on the way, or turns the sale down.
 
-Checkout makes it one step for both sides. The buyer sees an exact amount, an address and a timer. The merchant sees naira.
+Checkout lets merchants who aren't crypto savvy get paid in crypto without touching it. They sign up with an email, add a bank account and share a payment link. The buyer pays on Solana from anywhere, and the merchant gets naira in their bank.
 
 ## What it does
 
