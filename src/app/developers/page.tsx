@@ -58,7 +58,7 @@ export default function DevelopersPage() {
           <P>Authenticate with your secret key. Keep it on your server.</P>
           <Code>{`
 curl ${base}/api/v1/checkouts \\
-  -H "Authorization: Bearer sk_test_..." \\
+  -H "Authorization: Bearer sk_..." \\
   -H "Content-Type: application/json" \\
   -d '{
     "amount": 25000,

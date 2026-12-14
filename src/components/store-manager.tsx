@@ -169,7 +169,9 @@ export function StoreManager() {
           <h2 className="text-[15px]">
             Products <span className="text-faint">{products?.length ?? ""}</span>
           </h2>
-          {!draft && (
+          {merchant?.demo ? (
+            <span className="text-[14px] text-faint text-right">Products can’t be changed in the demo account.</span>
+          ) : !draft && (
             <button
               className={button.ghost}
               onClick={() => setDraft({ title: "", description: "", price: "", currency: merchant?.currency ?? "NGN", image_url: "" })}
@@ -247,7 +249,7 @@ export function StoreManager() {
             ))}
           </div>
         ) : products.length === 0 ? (
-          !draft && <p className="text-[15px] text-faint">No products yet. Add one and it appears in your store.</p>
+          !draft && <p className="text-[15px] text-faint">{merchant?.demo ? "No products in the demo store yet." : "No products yet. Add one and it appears in your store."}</p>
         ) : (
           <div className="reveal-list grid gap-4 sm:grid-cols-2">
             {products.map((p, i) => (
@@ -263,7 +265,7 @@ export function StoreManager() {
                     <div className="text-[15px] whitespace-nowrap">{formatMoney(p.price, p.currency, p.price % 1 ? 2 : 0)}</div>
                   </div>
                   {p.description && <p className="text-[13px] text-faint line-clamp-2">{p.description}</p>}
-                  <div className="mt-auto flex gap-2 pt-1">
+                  {!merchant?.demo && <div className="mt-auto flex gap-2 pt-1">
                     <button
                       className={button.ghost}
                       onClick={() =>
@@ -275,7 +277,7 @@ export function StoreManager() {
                     <button className={button.ghost} disabled={removing.has(p.id)} onClick={() => remove(p.id)}>
                       {removing.has(p.id) ? <Busy>Removing…</Busy> : "Remove"}
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </div>
             ))}

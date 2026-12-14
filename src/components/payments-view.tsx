@@ -84,7 +84,7 @@ export function PaymentsView() {
           <Stat icon={<IconReceipt />} label="Payments" value={String(payments.length)} />
           <Stat icon={<IconTag />} label="Naira earned" value={n(naira, 0)} sup="₦" />
           <Stat icon={<IconWallet />} label="In your bank" value={n(inBank, 0)} sup="₦" sub={!bank ? (demo ? "Demo, not paid out" : "Waiting for your bank") : naira - inBank > 0 ? `₦${shortAmount(naira - inBank)} on its way` : "All paid out"} />
-          <Stat icon={<IconRate />} label="Rate vs Coingecko" value={`${avgSpread >= 0 ? "+" : ""}${n(avgSpread, 1)}%`} />
+          <Stat icon={<IconRate />} label="Rate vs Coingecko" value={payments.length ? `${avgSpread >= 0 ? "+" : ""}${n(avgSpread, 1)}%` : "–"} />
         </StatGrid>
       </Card>
 

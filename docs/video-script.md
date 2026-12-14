@@ -1,68 +1,74 @@
 # Demo video script
 
-About 2 minutes 40 seconds. Screen recording with voice-over, at 1440 × 900. Speak plainly; let each screen sit for a beat before talking over it.
+About 2 minutes 45 seconds, under the 3-minute limit. Screen recording with voice-over at 1440 × 900, on the live site (https://crypto-checkout-murex.vercel.app). Speak plainly and let each screen sit for a beat before talking over it. Say "Data by Coingecko API" at least once.
 
 Before recording:
-- Have the seller wallet's payments page loaded once, so the chart is cached.
-- Use a browser profile with a funded wallet (mainnet with a small amount, or devnet with the test USDC mint).
-- Hide the Next.js dev badge, or record against `npm run build && npm start`.
-- No funds? In development, add `?demo=paid` to a checkout link: it plays the paid moment (the "Sending" pill, the glow, the receipt) with a past devnet payment. Use it for the paid moment only; say on screen that it's a replay.
+- **The buyer part is one real payment.** The site runs on Busha production and Solana mainnet, so sections 3 to 5 record a real purchase of the Zobo drink (₦3,000, about $2) from the demo store. Use a browser wallet with a few dollars of USDC and a little SOL for fees, and pay in USDC so the payment shows as a marker on the chart in section 6.
+- Connect that wallet to the site once beforehand, so the pay button is one click on camera.
+- Busha's conversion takes a while after the coins arrive. Keep recording, then cut the wait in editing.
+- Sign in with "Try the demo account" in a merchant window. Use a second window (or a private window) for the buyer.
+- In section 2, give the link a title that's clearly yours, such as "Video test". The demo account is shared, so judges will see it in the link list.
+- Check that the three coin cards (USDC, USDT, SOL) all show, and after paying, that the receipt has "View on Solscan". If either is missing, adjust the voice-over.
 
 ---
 
 ## 1. The problem · 0:00 to 0:20
 
-**Screen:** the new-link page, empty.
+**Screen:** the demo store, /s/demo-store, with the four products.
 
-> In Nigeria, sellers price in naira. More and more buyers hold crypto. Today that sale means arguing about the rate in a chat, swapping somewhere else, sending USDC, and screenshotting the rate in case anyone disputes it. Checkout turns all of that into one link.
+> More and more Nigerian shoppers hold stablecoins. But a small shop needs naira in the bank. Today that sale means agreeing a rate over chat, sending coins to someone's personal wallet, and cashing out by hand. Checkout turns that into one link.
 
-## 2. The seller makes a link · 0:20 to 0:50
+## 2. The merchant · 0:20 to 0:55
 
-**Screen:** type a title ("Ankara two-piece"), price ₦14,000, paste the wallet. Turn the markup on, drag it to 2%.
+**Screen:** the sign-in page. Point at the email field, then click "Try the demo account".
 
-> The seller types a price in naira and their Solana wallet. They can add a markup to cover rate risk; they decide whether to and how much. Right away they see what the buyer will pay: the USDC amount at Coingecko's live naira rate.
+> Merchants sign in with a code sent to their email. No wallet, no password. Here I'm using the demo account judges can open too.
 
-**Screen:** click "Create link", copy it.
+**Screen:** New link. Type "Video test", price ₦5,000. Turn on "Add a markup" and set 2%. Point at "What happens when they pay".
 
-> The link is signed, so nobody can change the price or the wallet in it.
+> They type a price in naira, or in dollars, pounds, euros or rand. A small markup covers the conversion. Below, they see what the buyer pays in each coin at Coingecko's live rate.
 
-## 3. The buyer pays with what they hold · 0:50 to 1:40
+**Screen:** click "Create payment link", then "Copy link". Click Store in the sidebar.
 
-**Screen:** open the link in another window. Point at the rate and the 10-minute timer.
+> They can share a link, a whole storefront, or start checkouts from their own website with the API.
 
-> The buyer sees the price in naira and in USDC. The rate is held for 10 minutes, so it doesn't move while they pay.
+## 3. The buyer picks a coin · 0:55 to 1:35
 
-**Screen:** connect the wallet. The token list loads.
+**Screen:** in the buyer window, open the demo store and click Buy on the Zobo drink. The checkout loads.
 
-> Checkout reads their wallet and prices every token in naira using Coingecko's onchain data. SOL, USDC, BONK, anything with a real market. Tokens that are too thin to swap safely are hidden, and it says why.
+> The buyer sees the price in naira and a card for each coin: USDC, USDT or SOL on Solana.
 
-**Screen:** pick SOL. Point at "You spend", "At most" and the Coingecko comparison.
+**Screen:** pick USDC. Point at "Send exactly", the address, the QR code and "Time left".
 
-> They pick SOL. Jupiter finds a route, and we compare it to the Coingecko price, so the buyer knows they're not overpaying.
+> They pick a coin. Busha quotes the exact amount and gives a deposit address just for this payment, with a countdown. Any Solana wallet can scan the QR code.
 
-**Screen:** click Pay, approve in the wallet. The "Sending 10.54 USDC" pill appears; when Solana confirms, a glow sweeps across, the checkout turns into the receipt and the pill turns to "Sent".
+**Screen:** point at the Rate card and its "vs market" line.
 
-> One signature. The swap, the payment and the receipt are one Solana transaction. The seller gets exactly 10.54 USDC, no matter which token was used.
+> Before the address appears, Busha's rate is checked against Coingecko's. If it's more than 3% worse, the address is refused. A stablecoin off its $1 peg is paused.
 
-## 4. The receipt · 1:40 to 2:05
+## 4. Paying · 1:35 to 1:55
 
-**Screen:** open the receipt page.
+**Screen:** click "Pay from a browser wallet", then the "Pay … USDC from this wallet" button, and approve in the wallet. Show "Seen on Solana, confirming…" and "Payment received, converting…". Cut the wait, then show Paid.
 
-> The receipt isn't a screenshot. The naira price, the rate and its time, and the markup are written onchain in the payment's memo. This page rebuilds it from the transaction alone and checks the amount matches.
+> They can also pay from a browser wallet. One signature. The page follows the payment on Solana while Busha converts it to naira.
 
-**Screen:** click "View on Solscan", show the memo briefly, come back.
+## 5. The receipt · 1:55 to 2:15
 
-## 5. The seller's view · 2:05 to 2:30
+**Screen:** the paid view, then the receipt page. Point at the Rate card and the line "Market rate from Coingecko" under it. Click "View on Solscan" and come back.
 
-**Screen:** the payments page. Hover a green dot on the chart.
+> The buyer gets a receipt with the rate they paid next to Coingecko's at that moment, and the Solana transaction.
 
-> The seller's page reads every payment to their wallet straight from Solana, with no database. It shows what each was worth in naira when it was paid, and what it's worth today, over 90 days of Coingecko's naira rate.
+## 6. The merchant's payments · 2:15 to 2:35
 
-## 6. Close · 2:30 to 2:40
+**Screen:** back in the merchant window, Payments. Hover the new marker on the chart.
 
-**Screen:** back to the new-link page, logo in view.
+> The merchant sees every payment: what was sent, the naira received, the rate against Coingecko's, and where the payout stands. The naira goes to their bank.
 
-> Checkout: price in naira, get paid in USDC, from any Solana token. Data by Coingecko API.
+## 7. Close · 2:35 to 2:45
+
+**Screen:** the demo store, "Data by Coingecko API" in view.
+
+> Checkout: price in naira, get paid in crypto on Solana, receive naira. Data by Coingecko API.
 
 ---
 
@@ -70,8 +76,10 @@ Before recording:
 
 | Shot | Page | Needs |
 |---|---|---|
-| Empty form, filled form, link created | `/` | Seller wallet address |
-| Checkout before and after connecting | `/pay/<token>` | Buyer wallet with SOL and USDC |
-| Paying and confirming | `/pay/<token>` | Wallet approval on screen |
-| Receipt and Solscan | `/r/<signature>` | The signature from the payment |
-| Seller's payments | `/payments?seller=<wallet>` | At least two past payments |
+| Storefront | /s/demo-store | Nothing |
+| Sign-in and new link | / | "Try the demo account" |
+| Store address | /store | Demo account |
+| Coin picker, address, QR, countdown | /c/… | A Buy click from the store |
+| Paying, converting, Paid | /c/… | Connected browser wallet with USDC and a little SOL |
+| Receipt and Solscan | /r/… | The real payment |
+| Payments and chart | /payments | Demo account, the USDC payment |

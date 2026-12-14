@@ -6,6 +6,12 @@ Built for the Coingecko x Superteam "Long Tail" hackathon, Consumer Apps track.
 
 > Data by Coingecko API
 
+## Try it
+
+- **Live app:** https://crypto-checkout-murex.vercel.app. On the sign-in page, "Try the demo account" opens a shared merchant account with no email needed.
+- **Demo storefront:** https://crypto-checkout-murex.vercel.app/s/demo-store
+- Payments are real: the live site runs on Busha production and Solana mainnet. The demo account has no bank linked, so the naira from its payments stays in Busha.
+
 ## Why
 
 More and more Nigerian shoppers hold stablecoins, but a small shop selling clothes can't take them: it needs naira in the bank, at a fair rate, without learning wallets. Today that means agreeing a rate over chat, the buyer sending coins to someone's personal wallet, and the seller cashing out by hand.
@@ -20,16 +26,17 @@ Checkout makes it one step for both sides. The buyer sees an exact amount, an ad
   - *A storefront:* products with photos at `/s/<handle>`, each with its own buy button.
   - *The API:* a merchant's own website creates a checkout with a secret key, sends the buyer to it, and gets signed webhooks back (`/developers` has the docs).
 - **A temporary address per payment.** The buyer picks a coin. The app asks Busha for a quote that sells that coin for the merchant's naira price, then a transfer from that quote, which returns a Solana deposit address and its expiry. The buyer sees the exact amount, the address, a Solana Pay QR code, copy buttons and a countdown. Desktop buyers can also pay in one click from a browser wallet.
-- **A fair-rate guard.** Before an address is shown, Busha's rate is compared with Coingecko's market rate. If the buyer would pay more than 3% over market, the address is refused. Stablecoins that drift off their $1 peg on Coingecko are paused.
+- **A fair-rate guard.** Before an address is shown, Busha's rate is compared with Coingecko's market rate. If Busha's rate is more than 3% below Coingecko's, the address is refused. Stablecoins that drift off their $1 peg on Coingecko are paused.
 - **Live status.** The page checks every few seconds: waiting, received and converting, then paid. When paid, the buyer gets a receipt and, for API checkouts, is sent back to the merchant's site.
 - **Naira to the bank.** Once Busha has converted the coins, the payout to the merchant's bank starts. Payments taken before a bank account is added wait, and go out when it's added.
-- **Merchant dashboard.** Every payment with what the buyer sent, the naira received, the rate against Coingecko's, and where the payout stands, over a 90-day chart of the naira price of USDC.
+- **Merchant dashboard.** Every payment with what the buyer sent, the naira received, how the rate compared with Coingecko's, and where the payout stands, over a 90-day chart of the naira price of USDC with each stablecoin payment marked on it.
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![New link: price, markup, and the naira the merchant receives](docs/screenshots/new-link.jpg) | ![Checkout: coin picker, live Busha deposit address, Solana Pay QR code and countdown](docs/screenshots/checkout.jpg) |
+| ![Storefront: products priced in naira, each with a buy button](docs/screenshots/store.jpg) | ![Checkout: coin picker, live Busha deposit address, Solana Pay QR code and countdown](docs/screenshots/checkout.jpg) |
+| ![New link: price, markup, and what the buyer pays in each coin at Coingecko's rate](docs/screenshots/new-link.jpg) | ![Payments: totals, payout status and Coingecko's 90-day naira price of USDC](docs/screenshots/payments.jpg) |
 | ![Merchant sign-in by email code, with the demo account for judges](docs/screenshots/sign-in.jpg) | ![Developer docs for the checkout API and webhooks](docs/screenshots/developers.jpg) |
 
 ## How Coingecko API is used
@@ -40,9 +47,9 @@ Coingecko is the market reference for every payment ([src/lib/coingecko.ts](src/
 |---|---|
 | `/simple/price?ids=usd-coin,tether,solana&vs_currencies=ngn,usd` | The market rate of each coin in naira (and the merchant's currency). It sets the buyer's estimates, converts dollar, pound, euro and rand prices to naira, is the yardstick for Busha's rate (the 3% guard), and its USD price drives the $1 peg check for USDC and USDT |
 | `/coins/markets?vs_currency=usd&ids=…` | Coin logos in the picker |
-| `/coins/usd-coin/market_chart?vs_currency=ngn&days=90` | The naira price of USDC over 90 days, drawn on the merchant's payments page with each payment's conversion rate marked against it |
+| `/coins/usd-coin/market_chart?vs_currency=ngn&days=90` | The naira price of USDC over 90 days, drawn on the merchant's payments page with each USDC and USDT payment's conversion rate marked against it |
 
-Every receipt and payment row shows the conversion rate next to Coingecko's rate at that moment, and every page ends with "Data by Coingecko API".
+Every receipt shows the conversion rate next to Coingecko's rate at that moment, every payment row shows how far it was from market, and every page ends with "Data by Coingecko API".
 
 ## How Solana is used
 
