@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMerchant } from "./merchant";
-import { Busy, button, Card, field } from "./ui";
+import { Busy, button, Card, field, Thiing } from "./ui";
 
 type Bank = { name: string; code: string };
 
@@ -67,9 +67,12 @@ export function BankCard() {
       <Card title="Bank account" info="Customers pay in crypto; it's converted to naira and sent here.">
         <div className="p-6 space-y-5">
           {demo && !merchant?.busha_recipient_id ? (
-            <div className="space-y-1">
-              <div className="text-[15px]">This is the demo store, so no bank account is linked.</div>
-              <p className="text-[13px] text-faint">Naira from its payments is held in Busha and isn’t sent to a bank. Bank details can’t be added in the demo account.</p>
+            <div className="flex items-center gap-4">
+              <Thiing name="bank" size={56} />
+              <div className="space-y-1">
+                <div className="text-[15px]">This is the demo store, so no bank account is linked.</div>
+                <p className="text-[13px] text-faint">Naira from its payments is held in Busha and isn’t sent to a bank. Bank details can’t be added in the demo account.</p>
+              </div>
             </div>
           ) : !editing && merchant?.busha_recipient_id ? (
             <div className="flex flex-wrap items-center justify-between gap-4">

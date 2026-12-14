@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
 import { MerchantProvider, signOutMerchant, SignInCard, useMerchant } from "./merchant";
-import { Attribution, CardSkeleton, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo, Skeleton } from "./ui";
+import { Attribution, CardSkeleton, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo, Skeleton, Thiing } from "./ui";
 
 type LinkRow = { id: string; title: string; amount: number; currency: CurrencyCode; status: string };
 
@@ -90,7 +90,10 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
             ) : !merchant ? (
               <p className="px-3 text-[13px] text-faint">Sign in to see the links you’ve made.</p>
             ) : rows.length === 0 ? (
-              <p className="px-3 text-[13px] text-faint">Links you create appear here.</p>
+              <div className="px-3 py-4 flex flex-col items-center text-center gap-2">
+                <Thiing name="link" size={48} />
+                <p className="text-[13px] text-faint">Links you create appear here.</p>
+              </div>
             ) : (
               <div className="reveal-list">
               {rows.map((l, i) => (

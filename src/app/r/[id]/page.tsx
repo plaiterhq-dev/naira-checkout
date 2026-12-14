@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { CURRENCIES, formatAsset, formatPayable } from "@/lib/currencies";
-import { readReceipt, type Receipt } from "@/lib/receipt";
+import { payoutLabel, readReceipt, type Receipt } from "@/lib/receipt";
 import { explorerUrl } from "@/lib/solana";
-import { Attribution, button, Card, Dot, IconCheck, IconRate, IconTag, IconWallet, IconReceipt, Logo, Stat, StatGrid, TopBar } from "@/components/ui";
+import { Attribution, button, Card, Dot, IconCheck, IconRate, IconTag, IconWallet, IconReceipt, EmptyState, Logo, Stat, StatGrid, Thiing, TopBar } from "@/components/ui";
 import { WalletChip } from "@/components/wallet-avatar";
 
 // Read from our records and the chain on every request.
@@ -28,10 +28,7 @@ export default async function ReceiptPage({ params }: PageProps<"/r/[id]">) {
         {r ? (
           <ReceiptView r={r} />
         ) : (
-          <div className="morph-in rounded-2xl border border-line bg-side p-8 text-center space-y-2">
-            <p className="text-[15px]">We couldn’t find a paid checkout here.</p>
-            <p className="text-[13px] text-faint">Receipts appear once a payment is confirmed.</p>
-          </div>
+          <EmptyState thiing="magnifier" title="We couldn’t find a paid checkout here." hint="Receipts appear once a payment is confirmed." />
         )}
       </main>
     </div>
@@ -42,21 +39,17 @@ function ReceiptView({ r }: { r: Receipt }) {
   const { checkout: c, deposit: d, chain } = r;
   const total = c.amount * (1 + c.markupPct / 100);
   const spread = ((d.rateNgn - d.marketRateNgn) / d.marketRateNgn) * 100;
-  const when = new Date(c.paidAt!).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
-  const payout =
-    r.payout?.status === "delivered"
-      ? "In their bank"
-      : r.payout?.status === "failed"
-        ? "Payout failed"
-        : r.payout?.status === "awaiting_bank"
-          ? "Awaiting bank"
-          : "On its way";
+  const when = new Date(c.paidAt!).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
+  const payout = payoutLabel(r);
 
   return (
     <div className="reveal space-y-8">
-      <p className="text-center text-[15px]">
-        <span className="text-faint">{when}</span> <Dot /> <span className="text-green">Paid</span>
-      </p>
+      <div className="flex flex-col items-center gap-3">
+        <Thiing name="receipt" size={96} className="pop-in" />
+        <p className="text-center text-[15px]">
+          <span className="text-faint">{when}</span> <Dot /> <span className="text-green">Paid</span>
+        </p>
+      </div>
 
       <Card title={c.title} info="The price, what the buyer sent on Solana, and the naira the merchant receives. Market is Coingecko’s rate.">
         <StatGrid>
@@ -98,6 +91,9 @@ function ReceiptView({ r }: { r: Receipt }) {
             View on Solscan
           </a>
         )}
+        <a className={button.ghost} href={`/r/${c.id}/download`} download>
+          Download receipt
+        </a>
         {r.handle && (
           <a className={button.ghost} href={`/s/${r.handle}`}>
             Visit {r.merchantName ?? "the store"}

@@ -5,9 +5,8 @@ import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
 import { MARKUP_MAX_PCT } from "@/lib/quote";
 import { BankCard } from "./bank-card";
 import { useMerchant } from "./merchant";
-import { Busy, button, Card, field, Skeleton } from "./ui";
+import { Busy, button, Card, EmptyState, field, Skeleton, Thiing } from "./ui";
 import { useFlash } from "@/lib/use-flash";
-import { WalletAvatar } from "./wallet-avatar";
 
 type Product = {
   id: string;
@@ -38,6 +37,7 @@ export function StoreManager() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draftErr, setDraftErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [origin, setOrigin] = useState("");
 
   useEffect(() => {
@@ -217,14 +217,20 @@ export function StoreManager() {
                   ))}
                 </select>
               </label>
-              <label className="block space-y-2 sm:col-span-2">
-                <span className="text-[15px] text-muted">Image link (optional)</span>
-                <input className={field} value={draft.image_url} onChange={(e) => setDraft({ ...draft, image_url: e.target.value })} placeholder="https://…" />
-              </label>
+              <div className="space-y-2 sm:col-span-2">
+                <span className="block text-[15px] text-muted">Photo</span>
+                <PhotoPicker
+                  id={draft.id ?? "new"}
+                  url={draft.image_url}
+                  onChange={(image_url) => setDraft((d) => (d ? { ...d, image_url } : d))}
+                  onError={setDraftErr}
+                  onBusy={setPreparing}
+                />
+              </div>
             </div>
             {draftErr && <p className="text-[14px] text-red flash">{draftErr}</p>}
             <div className="flex gap-2">
-              <button disabled={busy} className={button.primary}>
+              <button disabled={busy || preparing} className={button.primary}>
                 {busy ? <Busy>Saving…</Busy> : draft.id ? "Save product" : "Add product"}
               </button>
               <button type="button" className={button.ghost} onClick={() => setDraft(null)}>
@@ -249,7 +255,7 @@ export function StoreManager() {
             ))}
           </div>
         ) : products.length === 0 ? (
-          !draft && <p className="text-[15px] text-faint">{merchant?.demo ? "No products in the demo store yet." : "No products yet. Add one and it appears in your store."}</p>
+          !draft && (merchant?.demo ? <EmptyState thiing="openBox" title="No products in the demo store yet" /> : <EmptyState thiing="openBox" title="No products yet" hint="Add one and it appears in your store." />)
         ) : (
           <div className="reveal-list grid gap-4 sm:grid-cols-2">
             {products.map((p, i) => (
@@ -288,15 +294,100 @@ export function StoreManager() {
   );
 }
 
-/** The product's image, or its own mosaic tile when it has none. */
-export function ProductImage({ id, url }: { id: string; url: string | null }) {
+/** Shrinks a photo in the browser to at most 1600px on its longest side, as a JPEG data URL, before it's sent. */
+async function shrinkPhoto(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    for (const [max, quality] of [[1600, 0.82], [1200, 0.75], [900, 0.7]] as const) {
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const ctx = canvas.getContext("2d")!;
+      // JPEG has no transparency: put see-through parts of a PNG on white, not black.
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL("image/jpeg", quality);
+      if (data.length < 1_300_000) return data;
+    }
+    throw new Error("too large");
+  } finally {
+    bitmap.close();
+  }
+}
+
+function PhotoPicker({
+  id,
+  url,
+  onChange,
+  onError,
+  onBusy,
+}: {
+  id: string;
+  url: string;
+  onChange: (url: string) => void;
+  onError: (msg: string) => void;
+  onBusy: (busy: boolean) => void;
+}) {
+  const [reading, setReadingState] = useState(false);
+  const setReading = (v: boolean) => {
+    setReadingState(v);
+    onBusy(v);
+  };
+  const inputId = `photo-${id}`;
+
+  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return onError("Pick a photo: a JPEG, PNG or WebP file.");
+    setReading(true);
+    onError("");
+    try {
+      onChange(await shrinkPhoto(file));
+    } catch {
+      onError("Couldn’t read that photo. Try a JPEG or PNG.");
+    }
+    setReading(false);
+  }
+
+  return (
+    <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
+      <div className="w-full sm:w-56 shrink-0 rounded-xl border border-line overflow-hidden">
+        {reading ? <Skeleton className="aspect-[16/10] rounded-none" /> : <ProductImage id={id} url={url || null} alt="Product photo" />}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input id={inputId} type="file" accept="image/jpeg,image/png,image/webp" className="peer sr-only" onChange={pick} disabled={reading} />
+        <label
+          htmlFor={inputId}
+          aria-disabled={reading || undefined}
+          className={`${button.ghost} ${reading ? "opacity-40 cursor-not-allowed" : "cursor-pointer"} peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white/60`}
+        >
+          {reading ? <Busy>Preparing…</Busy> : url ? "Change photo" : "Upload photo"}
+        </label>
+        {url && !reading && (
+          <button type="button" className={button.ghost} onClick={() => onChange("")}>
+            Remove photo
+          </button>
+        )}
+        <p className="w-full text-[13px] text-faint">JPEG, PNG or WebP. Shown wide, so landscape photos work best.</p>
+      </div>
+    </div>
+  );
+}
+
+/** The product's image, or a shopping bag when it has none. */
+export function ProductImage({ url, alt = "" }: { id?: string; url: string | null; alt?: string }) {
   return (
     <div className="aspect-[16/10] bg-card overflow-hidden">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <img src={url} alt={alt} loading="lazy" className="h-full w-full object-cover" />
       ) : (
-        <WalletAvatar address={id} cover />
+        <div className="h-full w-full grid place-items-center">
+          <Thiing name="shoppingBag" size={112} />
+        </div>
       )}
     </div>
   );

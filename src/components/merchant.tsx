@@ -2,7 +2,7 @@
 
 import { createContext, use, useCallback, useEffect, useState } from "react";
 import type { CurrencyCode } from "@/lib/currencies";
-import { Busy, button, field } from "./ui";
+import { Busy, button, field, Thiing } from "./ui";
 
 export type MerchantView = {
   id: string;
@@ -138,9 +138,12 @@ export function SignInCard({ title = "Sign in", note }: { title?: string; note?:
         </form>
       ) : (
         <form onSubmit={verify} className="space-y-3 morph-in">
-          <p className="text-[14px] text-muted">
-            We sent a 6-digit code to <span className="text-ink">{email}</span>.
-          </p>
+          <div className="flex items-center gap-3">
+            <Thiing name="envelope" size={48} />
+            <p className="text-[14px] text-muted">
+              We sent a 6-digit code to <span className="text-ink">{email}</span>.
+            </p>
+          </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <input
               className={field}

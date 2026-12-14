@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Busy, button, Card, field, IconCheck, RowsSkeleton, Spinner } from "./ui";
+import { Busy, button, Card, field, IconCheck, RowsSkeleton, Spinner, Thiing } from "./ui";
 import { useFlash } from "@/lib/use-flash";
 
 type Key = { id: string; prefix: string; created_at: string; last_used_at: string | null };
@@ -138,7 +138,10 @@ export function DevConsole() {
           {keys === null ? (
             <RowsSkeleton rows={2} label="Loading keys" />
           ) : keys.length === 0 ? (
-            <p className="text-[14px] text-faint">No keys yet.</p>
+            <div className="flex flex-col items-center text-center gap-2 py-4">
+              <Thiing name="key" size={64} />
+              <p className="text-[14px] text-faint">No keys yet.</p>
+            </div>
           ) : (
             <div className="reveal-list divide-y divide-line rounded-xl border border-line overflow-hidden">
               {keys.map((k, i) => (

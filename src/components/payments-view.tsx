@@ -5,7 +5,7 @@ import Link from "next/link";
 import { formatAsset, formatMoney, shortAmount, type AssetCode, type CurrencyCode } from "@/lib/currencies";
 import { useMerchant } from "./merchant";
 import { RateChart } from "./rate-chart";
-import { Card, CardSkeleton, IconRate, IconReceipt, IconTag, IconWallet, Stat, StatGrid } from "./ui";
+import { Card, CardSkeleton, EmptyState, IconRate, IconReceipt, IconTag, IconWallet, Stat, StatGrid } from "./ui";
 
 type Payment = {
   id: string;
@@ -104,7 +104,7 @@ export function PaymentsView() {
           Receipts <span className="text-faint">{payments.length}</span>
         </h2>
         {payments.length === 0 ? (
-          <p className="text-[15px] text-faint">No payments yet. Share a link or your store to get paid.</p>
+          <EmptyState thiing="emptyWallet" title="No payments yet" hint="Share a link or your store to get paid." />
         ) : (
           <div className="rounded-2xl border border-line bg-side overflow-x-auto">
             <table className="w-full text-[15px]">

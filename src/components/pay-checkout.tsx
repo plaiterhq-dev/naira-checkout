@@ -7,7 +7,7 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { ASSET_CODES, CURRENCIES, formatAsset, formatPayable, payableText, shortAmount, type AssetCode, type CurrencyCode } from "@/lib/currencies";
 import { PayPill, type Sending } from "./pay-pill";
-import { Busy, button, Card, CardSkeleton, Dot, IconCheck, IconClock, IconRate, IconTag, IconWallet, Skeleton, Spinner, Stat, StatGrid } from "./ui";
+import { Busy, button, Card, CardSkeleton, Dot, IconCheck, IconClock, IconCopy, IconRate, IconTag, IconWallet, Skeleton, Spinner, Stat, StatGrid, Thiing } from "./ui";
 import { useFlash } from "@/lib/use-flash";
 
 type CheckoutView = {
@@ -319,20 +319,19 @@ function DepositPanel({ d, checkoutId }: { d: DepositView; checkoutId: string })
             <div className="text-[13px] text-faint">Send exactly</div>
             <div className="flex items-center gap-3">
               <span className="text-[24px] leading-tight">{formatPayable(d.amount, d.asset)}</span>
-              <button onClick={() => copy("amount", amountText)} className={`${button.ghost} min-w-[92px]`}>
-                {copied === "amount" ? <CopiedLabel /> : "Copy"}
-              </button>
+              <CopyIcon done={copied === "amount"} label="Copy amount" onClick={() => copy("amount", amountText)} />
             </div>
           </div>
           <div className="space-y-1.5">
             <div className="text-[13px] text-faint">To this address</div>
             <div className="flex items-start gap-3">
               <span className="text-[15px] break-all flex-1 min-w-0">{d.address}</span>
-              <button onClick={() => copy("address", d.address)} className={`${button.ghost} shrink-0 min-w-[92px]`}>
-                {copied === "address" ? <CopiedLabel /> : "Copy"}
-              </button>
+              <CopyIcon done={copied === "address"} label="Copy address" onClick={() => copy("address", d.address)} />
             </div>
           </div>
+          <span className="sr-only" aria-live="polite">
+            {copied ? "Copied" : ""}
+          </span>
           <p className="text-[13px] text-faint">
             Only {d.asset} on the Solana network. Scan with Phantom, Solflare or any Solana wallet, or send from an exchange.
           </p>
@@ -424,9 +423,12 @@ function WalletPay({ d, checkoutId }: { d: DepositView; checkoutId: string }) {
 function Expired({ d, busy, onRenew }: { d: DepositView; busy: boolean; onRenew: () => void }) {
   return (
     <div className="rounded-2xl border border-line bg-side p-6 flex flex-wrap items-center justify-between gap-4">
-      <div className="space-y-1">
-        <div className="text-[15px]">This address expired</div>
-        <p className="text-[13px] text-faint">Don’t send to it any more. Get a fresh address and amount.</p>
+      <div className="flex items-center gap-4">
+        <Thiing name="hourglass" size={56} />
+        <div className="space-y-1">
+          <div className="text-[15px]">This address expired</div>
+          <p className="text-[13px] text-faint">Don’t send to it any more. Get a fresh address and amount.</p>
+        </div>
       </div>
       <button onClick={onRenew} disabled={busy} className={button.primary}>
         {busy ? <Busy>Getting an address…</Busy> : `Get a new ${d.asset} address`}
@@ -448,9 +450,7 @@ function PaidView({ c, merchant }: { c: CheckoutView; merchant: string }) {
   return (
     <div className="space-y-8">
       <div className="flex flex-col items-center gap-4">
-        <span className="pop-in grid place-items-center h-11 w-11 rounded-full bg-green text-paper">
-          <IconCheck />
-        </span>
+        <Thiing name="partyPopper" size={104} className="pop-in" />
         <p className="text-center text-[15px]">
           <span className="text-faint">{when}</span> <Dot /> <span className="text-green">Paid</span>
         </p>
@@ -486,6 +486,9 @@ function PaidView({ c, merchant }: { c: CheckoutView; merchant: string }) {
           <a className={`${c.success_url ? button.ghost : button.primary} whitespace-nowrap`} href={`/r/${c.id}`}>
             Open receipt
           </a>
+          <a className={`${button.ghost} whitespace-nowrap`} href={`/r/${c.id}/download`} download>
+            Download receipt
+          </a>
           {c.success_url && (
             <a className={`${button.primary} whitespace-nowrap`} href={withId(c.success_url, c.id)}>
               Return to the shop
@@ -497,13 +500,20 @@ function PaidView({ c, merchant }: { c: CheckoutView; merchant: string }) {
   );
 }
 
-/** "Copied", with a tick that pops in. */
-function CopiedLabel() {
+/** A square copy button: the copy icon, then a green tick for a moment once copied. */
+function CopyIcon({ done, label, onClick }: { done: boolean; label: string; onClick: () => void }) {
   return (
-    <span className="flash inline-flex items-center gap-1.5 text-green">
-      <IconCheck />
-      Copied
-    </span>
+    <button type="button" onClick={onClick} aria-label={label} title={done ? "Copied" : label} className={`${button.ghost} shrink-0 w-10 px-0`}>
+      {done ? (
+        <span aria-hidden className="flash text-green flex">
+          <IconCheck />
+        </span>
+      ) : (
+        <span aria-hidden className="text-muted flex">
+          <IconCopy />
+        </span>
+      )}
+    </button>
   );
 }
 

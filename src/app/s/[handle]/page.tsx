@@ -6,7 +6,7 @@ import { listProducts } from "@/lib/products";
 import { toMerchant } from "@/lib/session";
 import { BuyButton } from "@/components/buy-button";
 import { ProductImage } from "@/components/store-manager";
-import { Attribution, Dot, Logo, TopBar } from "@/components/ui";
+import { Attribution, Dot, EmptyState, Logo, TopBar } from "@/components/ui";
 import { WalletAvatar } from "@/components/wallet-avatar";
 
 // Products and prices change, so the store renders per request.
@@ -46,7 +46,7 @@ export default async function StorefrontPage({ params }: PageProps<"/s/[handle]"
           </div>
         </div>
         {products.length === 0 ? (
-          <p className="text-[15px] text-faint">Nothing for sale yet.</p>
+          <EmptyState thiing="shop" title="Nothing for sale yet" hint="Check back soon." />
         ) : (
           <div className="reveal-list grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((p, i) => {

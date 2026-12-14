@@ -52,3 +52,9 @@ export async function readReceipt(checkoutId: string): Promise<Receipt | null> {
     chain,
   };
 }
+
+/** Where the merchant's naira is, in a few words. */
+export function payoutLabel(r: Receipt) {
+  const s = r.payout?.status;
+  return s === "delivered" ? "In their bank" : s === "failed" ? "Payout failed" : s === "awaiting_bank" ? "Awaiting bank" : "On its way";
+}
