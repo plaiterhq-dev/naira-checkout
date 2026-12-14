@@ -8,7 +8,7 @@ Notes for re-recording:
 - Record scenes 8 and 9 in one run (`node record.mjs buyer help`) so the countdown carries on between them.
 - The site runs on Busha production and Solana mainnet. Picking a coin on a checkout asks Busha for a real deposit address, so the buyer scene creates one (nobody pays it; it expires after an hour).
 - The paid and receipt scenes use a real payment made earlier, in USDT, which is why the coin differs from the buyer scene.
-- The sign-up scene needs an email that has no account yet. The demo account can't add a bank, and the video doesn't type an account number.
+- The sign-up scene needs an email that has no account yet, and the bank and link scenes sign in to that same account. The demo account can't add a bank, and the video doesn't type an account number.
 - Keep new links at ₦3,500 or more: Busha won't take a deposit under 2 USDC at its own rate.
 - Scene 9 asks the live help box one real question, which is one Claude API call (about a cent). It needs `ANTHROPIC_API_KEY` set in Vercel, which it is. Ask it on the same fresh checkout as scene 8, while the address is live, so the answer knows the coin and the countdown. The answer takes a few seconds: cut most of that wait in the edit so the scene fits 12 seconds.
 
@@ -36,13 +36,13 @@ Notes for re-recording:
 
 ## 3. Sign-up · 0:34 to 0:39
 
-**Screen:** "Create account": an email and a password (shown as dots) are typed, then the button is pressed.
+**Screen:** "Create account", on its own page with no app navigation: an email and a password (shown as dots) are typed, then the button is pressed and she lands on the dashboard.
 
 > She creates an account with her email and a password, like any other app.
 
-## 4. The bank step · 0:39 to 0:49
+## 4. The bank account · 0:39 to 0:49
 
-**Screen:** "Step 2 of 2: Where should your naira go?" A bank is chosen; the cursor goes to the account number and "Check account". No account number is typed in the video.
+**Screen:** The dashboard's "Add your bank account" banner opens the bank form on the Store page, still in the dashboard. A bank is chosen; the cursor goes to the account number and "Check account". No account number is typed in the video.
 
 > Next, she adds the bank account her naira goes to.
 >
