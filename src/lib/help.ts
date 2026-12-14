@@ -80,6 +80,7 @@ export type CheckoutFacts = {
   title: string;
   price: string;
   status: string;
+  address: "none" | "live" | "arrived" | "expired";
   coin: string | null;
   amount: string | null;
   minutesLeft: number | null;
@@ -95,7 +96,13 @@ export async function answerHelp(question: string, articles: HelpArticle[], fact
   const context = articles.map((a) => `<article id="${a.id}" title="${a.title}">\n${a.body}\n</article>`).join("\n");
   const checkout = facts
     ? `<checkout>\nItem: ${clean(facts.title)}\nPrice: ${facts.price}\nStatus: ${facts.status}\n${
-        facts.coin ? `Coin picked: ${facts.coin}\nExact amount to send: ${facts.amount}\nMinutes left on the address: ${facts.minutesLeft}` : "No coin picked yet"
+        facts.address === "live"
+          ? `Coin picked: ${facts.coin}\nExact amount to send: ${facts.amount}\nMinutes left on the address: ${facts.minutesLeft}`
+          : facts.address === "arrived"
+            ? `Coin picked: ${facts.coin}\nA payment to the address has been seen and is being confirmed: the buyer must not send again`
+            : facts.address === "expired"
+              ? `Coin picked: ${facts.coin}\nThe address has expired: the page says not to send to it and offers a button for a new ${facts.coin} address`
+              : "No coin picked yet"
       }\n</checkout>`
     : "";
   const response = await client.beta.messages.create({

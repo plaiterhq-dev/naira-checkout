@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { formatMoney } from "@/lib/currencies";
+import { formatMoney, payableText } from "@/lib/currencies";
 import { getCheckout, latestDeposit } from "@/lib/gateway";
 import { answerHelp, helpAllowed, searchHelp, type CheckoutFacts } from "@/lib/help";
 
@@ -46,13 +46,23 @@ async function checkoutFacts(id: string): Promise<CheckoutFacts | null> {
   const c = await getCheckout(id).catch(() => null);
   if (!c) return null;
   const d = c.status === "open" ? await latestDeposit(c.id).catch(() => null) : null;
-  const live = d && d.status === "pending" && new Date(d.expiresAt).getTime() > Date.now() ? d : null;
+  // Same rule as the page (pay-checkout.tsx): coins seen or arriving beat the countdown; a pending address with
+  // time left is live; any other address shows "This address expired".
+  const msLeft = d ? new Date(d.expiresAt).getTime() - Date.now() : 0;
+  const address: CheckoutFacts["address"] = !d
+    ? "none"
+    : d.seenSignature || d.status === "processing" || d.status === "funds_received"
+      ? "arrived"
+      : d.status === "pending" && msLeft > 0
+        ? "live"
+        : "expired";
   return {
     title: c.title,
     price: formatMoney(c.amount * (1 + c.markupPct / 100), c.currency),
     status: c.status === "open" ? "waiting for payment" : c.status,
-    coin: live?.asset ?? null,
-    amount: live ? `${live.amount} ${live.asset}` : null,
-    minutesLeft: live ? Math.max(0, Math.round((new Date(live.expiresAt).getTime() - Date.now()) / 60000)) : null,
+    address,
+    coin: d?.asset ?? null,
+    amount: d && address === "live" ? `${payableText(d.amount, d.asset)} ${d.asset}` : null,
+    minutesLeft: address === "live" ? Math.max(0, Math.round(msLeft / 60000)) : null,
   };
 }
