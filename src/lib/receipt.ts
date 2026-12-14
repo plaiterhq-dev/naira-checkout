@@ -1,13 +1,15 @@
 import "server-only";
 import { fetchTx, getCheckout, getDeposit, parseMemo, received, type Checkout, type Deposit, type ReceiptMemo } from "./gateway";
 import { one } from "./db";
-import { getMerchant } from "./session";
+import { demoEmail, getMerchant } from "./session";
 
 export type Receipt = {
   checkout: Checkout;
   deposit: Deposit;
   merchantName: string | null;
   handle: string | null;
+  /** The shared demo store, which has no bank by design: its naira stays in Busha. */
+  demo: boolean;
   payout: { status: string; amount_ngn: number } | null;
   /** The Solana transfer into the deposit address, read back from the chain. */
   chain: { blockTime: number | null; payer: string; received: number; memo: ReceiptMemo | null } | null;
@@ -48,6 +50,7 @@ export async function readReceipt(checkoutId: string): Promise<Receipt | null> {
     deposit: d,
     merchantName: m?.name ?? null,
     handle: m?.handle ?? null,
+    demo: !!m && !m.busha_recipient_id && !!demoEmail() && m.email === demoEmail(),
     payout: p ? { status: p.status, amount_ngn: Number(p.amount_ngn) } : null,
     chain,
   };
@@ -56,5 +59,6 @@ export async function readReceipt(checkoutId: string): Promise<Receipt | null> {
 /** Where the merchant's naira is, in a few words. */
 export function payoutLabel(r: Receipt) {
   const s = r.payout?.status;
-  return s === "delivered" ? "In their bank" : s === "failed" ? "Payout failed" : s === "awaiting_bank" ? "Awaiting bank" : "On its way";
+  if (s === "awaiting_bank") return r.demo ? "Held, demo store" : "Awaiting bank";
+  return s === "delivered" ? "In their bank" : s === "failed" ? "Payout failed" : "On its way";
 }

@@ -7,7 +7,8 @@ Before recording:
 - Connect that wallet to the site once beforehand, so the pay button is one click on camera.
 - Busha's conversion takes a while after the coins arrive. Keep recording, then cut the wait in editing.
 - Sign in with "Try the demo account" in a merchant window. Use a second window (or a private window) for the buyer.
-- In section 2, give the link a title that's clearly yours, such as "Video test". The demo account is shared, so judges will see it in the link list.
+- In section 2, give the link a title that's clearly yours, such as "Video demo". The demo account is shared, so judges will see it in the link list. Don't pay that link: it only shows how links are made.
+- Keep new links at ₦3,500 or more. Busha won't take a deposit under 2 USDC at its own rate, so a cheaper link can show an error when a coin is picked. The ₦3,000 Zobo drink has worked.
 - Check that the three coin cards (USDC, USDT, SOL) all show, and after paying, that the receipt has "View on Solscan". If either is missing, adjust the voice-over.
 
 ---
@@ -24,7 +25,7 @@ Before recording:
 
 > Merchants sign in with a code sent to their email. No wallet, no password. Here I'm using the demo account judges can open too.
 
-**Screen:** New link. Type "Video test", price ₦5,000. Turn on "Add a markup" and set 2%. Point at "What happens when they pay".
+**Screen:** New link. Type "Video demo", price ₦5,000. Turn on "Add a markup" and set 2%. Point at "What happens when they pay".
 
 > They type a price in naira, or in dollars, pounds, euros or rand. A small markup covers the conversion. Below, they see what the buyer pays in each coin at Coingecko's live rate.
 
@@ -54,15 +55,17 @@ Before recording:
 
 ## 5. The receipt · 1:55 to 2:15
 
-**Screen:** the paid view, then the receipt page. Point at the Rate card and the line "Market rate from Coingecko" under it. Click "View on Solscan" and come back.
+**Screen:** the paid view, then the receipt page. Point at the Rate card and the line "Market rate from Coingecko" under it. Click "View on Solscan" and come back, then click "Download receipt".
 
-> The buyer gets a receipt with the rate they paid next to Coingecko's at that moment, and the Solana transaction.
+> The buyer gets a receipt with the rate they paid next to Coingecko's at that moment, and the Solana transaction. They can download it to keep.
 
 ## 6. The merchant's payments · 2:15 to 2:35
 
 **Screen:** back in the merchant window, Payments. Hover the new marker on the chart.
 
-> The merchant sees every payment: what was sent, the naira received, the rate against Coingecko's, and where the payout stands. The naira goes to their bank.
+> The merchant sees every payment: what was sent, the naira received, the rate against Coingecko's, and where the payout stands. The naira goes to the bank account they add on the Store page.
+
+The demo store has no bank by design, so its payment shows "Held, demo store". Don't claim on camera that this payment reached a bank.
 
 ## 7. Close · 2:35 to 2:45
 
@@ -81,5 +84,5 @@ Before recording:
 | Store address | /store | Demo account |
 | Coin picker, address, QR, countdown | /c/… | A Buy click from the store |
 | Paying, converting, Paid | /c/… | Connected browser wallet with USDC and a little SOL |
-| Receipt and Solscan | /r/… | The real payment |
+| Receipt, Solscan and download | /r/… | The real payment |
 | Payments and chart | /payments | Demo account, the USDC payment |
