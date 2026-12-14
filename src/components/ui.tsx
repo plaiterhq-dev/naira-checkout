@@ -45,25 +45,29 @@ export function Stat({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="bg-side p-5 md:p-7 flex flex-col min-h-[200px] md:min-h-[255px]">
-      <div className="h-5 text-muted">{icon}</div>
-      <div className="mt-5 text-[15px] text-muted">{label}</div>
-      <div className="mt-auto pt-8 md:pt-10 flex items-start gap-1">
+    <div className="bg-side p-4 sm:p-5 md:p-6 flex flex-col">
+      {/* Icon and label share one line; the figure carries the weight; the note is small and quiet. */}
+      <div className="flex items-center gap-2 text-[13px] sm:text-[14px] md:text-[15px] text-muted min-w-0">
+        {/* On phones the icon steps aside so the label keeps the whole line. */}
+        {icon && <span className="shrink-0 hidden sm:flex [&>svg]:w-4 [&>svg]:h-4 md:[&>svg]:w-[18px] md:[&>svg]:h-[18px]">{icon}</span>}
+        <span className="truncate">{label}</span>
+      </div>
+      <div className="mt-6 md:mt-8 flex items-start gap-1">
         {sup && <span className="figure text-[18px] md:text-[22px] text-ink pt-0.5">{sup}</span>}
         <span className="figure text-[34px] md:text-[44px] text-ink">{value}</span>
       </div>
-      {/* The line is always there, empty or not, so numbers line up across a row. */}
-      <div
-        title={typeof sub === "string" ? sub : undefined}
-        className="mt-3 md:mt-4 h-[18px] md:h-[22px] leading-[18px] md:leading-[22px] text-[13px] md:text-[15px] text-muted whitespace-nowrap overflow-hidden text-ellipsis"
-      >
-        {sub}
-      </div>
+      {sub ? (
+        <div
+          title={typeof sub === "string" ? sub : undefined}
+          className="mt-2 text-[12px] md:text-[13px] leading-[18px] text-faint whitespace-nowrap overflow-hidden text-ellipsis"
+        >
+          {sub}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** Hairline grid of stats, as in the reference's performance card. */
 export function StatGrid({ children }: { children: React.ReactNode }) {
   // Four across only when the card itself is wide enough, so labels and sub-lines never squeeze.
   return (
@@ -152,11 +156,13 @@ export function CardSkeleton({ label = "Loading" }: { label?: string }) {
         <div className="@container">
           <div className="grid grid-cols-2 @2xl:grid-cols-4 gap-px bg-line">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="bg-side p-5 md:p-7 min-h-[200px] md:min-h-[255px] flex flex-col">
-                <Skeleton className="h-5 w-5" />
-                <Skeleton className="mt-5 h-4 w-16" />
-                <Skeleton className="mt-auto h-10 w-24" />
-                <Skeleton className="mt-4 h-3 w-28" />
+              <div key={i} className="bg-side p-4 sm:p-5 md:p-6 flex flex-col">
+                <div className="h-5 md:h-[22px] flex items-center gap-2">
+                  <Skeleton className="h-4 w-4 hidden sm:block" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+                <Skeleton className="mt-6 md:mt-8 h-10 md:h-12 w-24" />
+                <Skeleton className="mt-2 h-3 w-24" />
               </div>
             ))}
           </div>

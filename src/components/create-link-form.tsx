@@ -177,7 +177,7 @@ export function CreateLinkForm() {
             <Stat icon={<IconTag />} label="Price" value={amount > 0 ? n(total, total % 1 ? 2 : 0) : "0"} sup={sym} sub={pct > 0 ? `+${n(pct, pct % 1 ? 1 : 0)}% markup` : undefined} />
             <Stat icon={<IconRate />} label="You get" value={naira > 0 ? n(naira, 0) : "0"} sup="₦" sub={currency === "NGN" ? undefined : "Estimated"} />
             <Stat icon={<IconWallet />} label="Buyer pays about" value={n(pay("USDC"))} sub="USDC or USDT" />
-            <Stat icon={<IconWallet />} label="Or in SOL" value={pay("SOL") ? formatAsset(pay("SOL"), "SOL").replace(" SOL", "") : "0"} sub={p ? `${sym}${p.SOL.fiat >= 10_000 ? `${Math.round(p.SOL.fiat / 1000)}k` : n(p.SOL.fiat, 0)} per SOL` : "SOL"} />
+            <Stat icon={<IconWallet />} label="Or in SOL" value={pay("SOL") ? formatAsset(pay("SOL"), "SOL").replace(" SOL", "") : "0"} sub={p ? `${sym}${p.SOL.fiat >= 10_000 ? `${Math.round(p.SOL.fiat / 1000)}k` : n(p.SOL.fiat, 0)} per SOL` : undefined} />
           </StatGrid>
         )}
       </Card>
