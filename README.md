@@ -20,7 +20,7 @@ Checkout lets merchants who aren't crypto savvy get paid in crypto without touch
 
 ## What it does
 
-- **Sign in with email.** A 6-digit code, no password and no wallet. Judges can use "Try the demo account" on the sign-in page instead: it opens a shared merchant account with no code, where bank, store, API key, webhook and product settings are read-only. The merchant adds the bank account their naira should go to; the name on the account is looked up before it's saved.
+- **Sign up with an email and a password.** No wallet needed. Sign-up and sign-in sit on their own page, and a new account lands straight on the dashboard. Judges can use "Try the demo account" on the sign-in page instead: it opens a shared merchant account with no sign-up, where bank, store, API key, webhook and product settings are read-only. From the dashboard, the merchant adds the bank account their naira should go to; the name on the account is looked up before it's saved.
 - **Three ways to sell.**
   - *Payment links:* a title and a price, shared anywhere.
   - *A storefront:* products with photos at `/s/<handle>`, each with its own buy button.

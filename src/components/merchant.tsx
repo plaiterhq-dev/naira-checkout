@@ -103,9 +103,6 @@ export function SignInCard({ note }: { note?: string }) {
     const { ok, d } = await post(signup ? "/api/auth/signup" : "/api/auth/signin", { email, password });
     setBusy("");
     if (!ok) return setError(d.error ?? (signup ? "Couldn't create your account." : "Couldn't sign you in."));
-    // A new account goes to the bank step next (see SignedIn); a returning one never does.
-    if (signup) sessionStorage.setItem("ck_onboard_bank", "1");
-    else sessionStorage.removeItem("ck_onboard_bank");
     setMerchant(d.merchant);
   }
 
@@ -131,7 +128,7 @@ export function SignInCard({ note }: { note?: string }) {
         <div className="space-y-1">
           <h1 className="text-[22px] leading-tight">{signup ? "Create your account" : "Welcome back"}</h1>
           <p className="text-[13px] text-faint">
-            {note ?? "Sell to customers who pay in crypto. You get naira in your bank. No wallet or crypto knowledge needed."}
+            {(!signup && note) || "Sell to customers who pay in crypto. You get naira in your bank. No wallet or crypto knowledge needed."}
           </p>
         </div>
       </div>

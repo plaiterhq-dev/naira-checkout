@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
+import { LocalPrice } from "./local-price";
 import { MARKUP_MAX_PCT } from "@/lib/quote";
 import { BankCard } from "./bank-card";
 import { useMerchant } from "./merchant";
@@ -266,9 +267,10 @@ export function StoreManager() {
               >
                 <ProductImage id={p.id} url={p.imageUrl} />
                 <div className="p-5 flex-1 flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="text-left">
                     <div className="text-[15px]">{p.title}</div>
-                    <div className="text-[15px] whitespace-nowrap">{formatMoney(p.price, p.currency, p.price % 1 ? 2 : 0)}</div>
+                    <div className="mt-1 text-[15px]">{formatMoney(p.price, p.currency, p.price % 1 ? 2 : 0)}</div>
+                    <LocalPrice amount={p.price} currency={p.currency} className="block text-[13px] text-faint" />
                   </div>
                   {p.description && <p className="text-[13px] text-faint line-clamp-2">{p.description}</p>}
                   {!merchant?.demo && <div className="mt-auto flex gap-2 pt-1">

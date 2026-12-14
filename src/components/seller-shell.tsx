@@ -3,7 +3,6 @@
 import { createContext, use, useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
-import { BankCard } from "./bank-card";
 import { MerchantProvider, SetPasswordCard, signOutMerchant, SignInCard, useMerchant } from "./merchant";
 import { Attribution, button, CardSkeleton, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo, Skeleton, Thiing } from "./ui";
 
@@ -30,12 +29,12 @@ export function SellerShell({ children, active = "new" }: { children: React.Reac
   );
 }
 
-/** SignedIn tells the shell when the page is only the sign-in card or the bank step, so the rail steps aside. */
+/** SignedIn tells the shell when the page is only the sign-in card, so the rail steps aside. */
 const GateContext = createContext<(on: boolean) => void>(() => {});
 
 function Shell({ children, active }: { children: React.ReactNode; active: Section }) {
   const { merchant, setMerchant } = useMerchant();
-  const [onboarding, setGate] = useState(false);
+  const [gated, setGate] = useState(false);
   const [links, setLinks] = useState<{ owner: string; rows: LinkRow[] } | null>(null);
 
   const owner = merchant?.id;
@@ -67,8 +66,8 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
     </Link>
   );
 
-  // Sign-in, sign-up and the bank step stand on their own, without the app's navigation.
-  if (onboarding)
+  // Sign-in and sign-up stand on their own, without the app's navigation. Once signed in, it's the full dashboard.
+  if (gated)
     return (
       <GateContext value={setGate}>
         <div className="min-h-screen flex flex-col">
@@ -161,46 +160,29 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
   );
 }
 
-/** Set by the sign-up form: the next screen is the bank step, once. */
-export const ONBOARD_KEY = "ck_onboard_bank";
-
 /**
- * Shows the sign-in card until a merchant is signed in; right after sign-up, the bank step first. While either shows,
- * the page stands alone without the rail, unless `standalone` is false (a page with public content under the card).
+ * Shows the sign-in card until a merchant is signed in. While it shows, the page stands alone without the rail
+ * (a page with public content, like the API docs, keeps it under the card). A new account lands straight on the
+ * dashboard, where the banner asks for the bank account.
  */
 export function SignedIn({
   children,
   note,
   bankBanner = true,
-  standalone = true,
 }: {
   children: React.ReactNode;
   note?: string;
   bankBanner?: boolean;
-  standalone?: boolean;
 }) {
   const { merchant, loading } = useMerchant();
-  const [skipped, setSkipped] = useState(false);
-  // The merchant only loads in the browser (after the skeleton), so sessionStorage is there when this is read.
-  const onboarding =
-    !skipped && Boolean(merchant && !merchant.demo && !merchant.busha_recipient_id) && typeof window !== "undefined" && Boolean(sessionStorage.getItem(ONBOARD_KEY));
-  const gate = standalone && !loading && (!merchant || onboarding);
+  const gate = !loading && !merchant;
   const setGate = use(GateContext);
   useEffect(() => {
     setGate(gate);
     return () => setGate(false);
   }, [gate, setGate]);
-  useEffect(() => {
-    // Once the bank is saved, the step is done for good.
-    if (merchant?.busha_recipient_id) sessionStorage.removeItem(ONBOARD_KEY);
-  }, [merchant?.busha_recipient_id]);
-  const finish = () => {
-    sessionStorage.removeItem(ONBOARD_KEY);
-    setSkipped(true);
-  };
   if (loading) return <CardSkeleton />;
   if (!merchant) return <SignInCard note={note} />;
-  if (onboarding) return <BankStep onSkip={finish} />;
   const needsBank = bankBanner && !merchant.demo && !merchant.busha_recipient_id;
   return (
     <>
@@ -218,26 +200,5 @@ export function SignedIn({
       )}
       {children}
     </>
-  );
-}
-
-/** Step two of sign-up: where the naira goes. Skippable; the banner keeps reminding. */
-function BankStep({ onSkip }: { onSkip: () => void }) {
-  return (
-    <div className="reveal mx-auto w-full max-w-[640px] space-y-6">
-      <div className="text-center space-y-2">
-        <p className="text-[13px] text-faint">Step 2 of 2</p>
-        <h1 className="text-[22px] leading-tight">Where should your naira go?</h1>
-        <p className="text-[14px] text-faint">
-          Your customers pay in crypto. We convert it and send naira to this account. We check the name on the account before saving it.
-        </p>
-      </div>
-      <BankCard />
-      <div className="text-center">
-        <button type="button" onClick={onSkip} className="text-[13px] text-faint underline underline-offset-2 hover:text-muted">
-          Skip for now, I’ll add it later
-        </button>
-      </div>
-    </div>
   );
 }

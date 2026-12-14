@@ -36,7 +36,7 @@ export default function DevelopersPage() {
         <span className="text-muted">Take crypto payments from your own app</span>
       </TopBar>
       <main className="w-full max-w-[764px] mx-auto px-5 pt-16 pb-24 space-y-14">
-        <SignedIn standalone={false} note="Sign in to create secret keys and webhooks. The docs below are open to everyone.">
+        <SignedIn note="Sign in to create secret keys and webhooks. The docs below are open to everyone.">
           <DevConsole />
         </SignedIn>
 
