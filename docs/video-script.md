@@ -1,14 +1,16 @@
 # Demo video script
 
-The script of the demo video, 2:25 long, under the 3-minute limit. It was recorded from the live site (https://crypto-checkout-murex.vercel.app) with a scripted cursor, then given a voice-over, captions and music. The captions are the voice-over word for word.
+The script of the demo video, about 2:37 long, under the 3-minute limit. It was recorded from the live site (https://crypto-checkout-murex.vercel.app) with a scripted cursor, then given a voice-over, captions and music. The captions are the voice-over word for word.
 
 The thread through the whole video: **a Nigerian merchant who has never touched crypto gets paid in it anyway.** Checkout is shown first as a payment gateway (a store and an API that take payments at scale), with payment links as the one-off option.
 
 Notes for re-recording:
+- Record scenes 8 and 9 in one run (`node record.mjs buyer help`) so the countdown carries on between them.
 - The site runs on Busha production and Solana mainnet. Picking a coin on a checkout asks Busha for a real deposit address, so the buyer scene creates one (nobody pays it; it expires after an hour).
 - The paid and receipt scenes use a real payment made earlier, in USDT, which is why the coin differs from the buyer scene.
 - The sign-up scene needs an email that has no account yet. The demo account can't add a bank, and the video doesn't type an account number.
 - Keep new links at ₦3,500 or more: Busha won't take a deposit under 2 USDC at its own rate.
+- Scene 9 asks the live help box one real question, which is one Claude API call (about a cent). It needs `ANTHROPIC_API_KEY` set in Vercel, which it is. Ask it on the same fresh checkout as scene 8, while the address is live, so the answer knows the coin and the countdown. The answer takes a few seconds: cut most of that wait in the edit so the scene fits 12 seconds.
 
 ---
 
@@ -24,7 +26,7 @@ Notes for re-recording:
 >
 > So she waits days for international bank transfers, or turns the sale down.
 
-## 2. The idea · 0:23 to 0:35
+## 2. The idea · 0:23 to 0:34
 
 **Screen:** The sign-in screen, signed out: "Welcome back", the email field, then "Create an account".
 
@@ -32,13 +34,13 @@ Notes for re-recording:
 >
 > Her customers pay in crypto on Solana. She gets naira in her bank. She takes crypto without touching crypto.
 
-## 3. Sign-up · 0:35 to 0:40
+## 3. Sign-up · 0:34 to 0:39
 
 **Screen:** "Create account": an email and a password (shown as dots) are typed, then the button is pressed.
 
 > She creates an account with her email and a password, like any other app.
 
-## 4. The bank step · 0:40 to 0:49
+## 4. The bank step · 0:39 to 0:49
 
 **Screen:** "Step 2 of 2: Where should your naira go?" A bank is chosen; the cursor goes to the account number and "Check account". No account number is typed in the video.
 
@@ -46,7 +48,7 @@ Notes for re-recording:
 >
 > We check the name on the account before saving it. Until then, payments wait for her.
 
-## 5. The storefront · 0:49 to 0:59
+## 5. The storefront · 0:49 to 0:58
 
 **Screen:** The public store, signed out. "Show prices in" is switched to British pound, so each price shows "about £…" under the naira price.
 
@@ -54,7 +56,7 @@ Notes for re-recording:
 >
 > Buyers abroad see each price in their own currency, at Coingecko's live rate.
 
-## 6. The API · 0:59 to 1:10
+## 6. The API · 0:58 to 1:09
 
 **Screen:** The Developers page (demo account): "Create a checkout", then "Webhooks".
 
@@ -62,13 +64,13 @@ Notes for re-recording:
 >
 > A signed webhook tells her site the moment it's paid. That's payments at scale.
 
-## 7. A payment link · 1:10 to 1:17
+## 7. A payment link · 1:09 to 1:16
 
 **Screen:** The new account's New link page: a title and price are typed, "Create payment link", then "Copy link" ("Copied").
 
 > For a one-off sale, a payment link takes seconds. One tap creates it, another copies it.
 
-## 8. The buyer pays · 1:17 to 1:42
+## 8. The buyer pays · 1:16 to 1:41
 
 **Screen:** The store, signed out: Buy on the Zobo drink opens a fresh checkout. USDC is picked, which asks Busha for a live address: the exact amount, the address, the QR code and the countdown. Then the rate against Coingecko's.
 
@@ -80,7 +82,15 @@ Notes for re-recording:
 >
 > The buyer is protected: the rate is checked against Coingecko's. This one beats the market. More than 3% worse, and it's refused.
 
-## 9. A real payment · 1:42 to 2:03
+## 9. Help while paying · 1:41 to 1:54
+
+**Screen:** The same checkout, scrolled down: "Need help paying?" opens the help box. "How do I pay from my Binance account?" is typed and asked. The answer appears (pick the Solana network, send the same coin, make sure at least the exact amount arrives, before the countdown ends), with "From our help articles" links underneath.
+
+> First time paying in crypto? The buyer can just ask, in their own words.
+>
+> Claude answers from Checkout's help articles, knows what's on their checkout, and links the articles it answered from.
+
+## 10. A real payment · 1:54 to 2:15
 
 **Screen:** The paid view of a real mainnet payment made earlier: 2.03 USDT for the ₦3,000 Zobo drink, then "Open receipt".
 
@@ -90,19 +100,19 @@ Notes for re-recording:
 >
 > It's converted to naira. In a live store, that goes straight to her bank.
 
-## 10. The receipt · 2:03 to 2:11
+## 11. The receipt · 2:15 to 2:22
 
 **Screen:** The receipt for that payment: the rate and Coingecko's, then the Confirmed on Solana and Network fee rows, and "View on Solscan".
 
 > The buyer gets a receipt: the rate next to Coingecko's, the network fee, and the Solana transaction as proof.
 
-## 11. The merchant's payments · 2:11 to 2:17
+## 12. The merchant's payments · 2:22 to 2:28
 
 **Screen:** The demo account's Payments page: the Coingecko chart and the receipt row, "Held, demo store".
 
 > On her side, it reads like a bank statement. No wallet, no keys.
 
-## 12. Close · 2:17 to 2:25
+## 13. Close · 2:28 to 2:36
 
 **Screen:** The demo store again, ending on "Data by Coingecko API" in the corner.
 

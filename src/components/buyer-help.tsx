@@ -173,8 +173,7 @@ export function BuyerHelp({ checkoutId }: { checkoutId: string }) {
             )}
             <p className="text-[12px] text-faint">
               Answers are written by AI from Checkout&rsquo;s help articles and
-              can be wrong. Always send the exact amount and address shown
-              above.
+              can be wrong. Always check the amount and address shown above.
             </p>
           </>
         )}
