@@ -15,19 +15,19 @@ Before recording:
 
 ---
 
-## 1. The story · 0:00 to 0:40
+## 1. The story · 0:00 to 0:35
 
 **Screen:** the demo store, /s/demo-store, scrolling slowly over the four products. Hold on the Ankara set.
 
 > Meet a woman in Lagos who sells Ankara sets online. Her customers are in Lagos, London and Houston, and many of them would rather pay in dollar stablecoins.
 >
-> But she has never used crypto. Wallets, seed phrases, networks, gas fees: using crypto today means being a bit of a nerd. So she asks for an international bank transfer, waits days for it, and pays fees on the way. Or she turns the sale down.
+> But she has never used crypto, and neither have most sellers like her. Wallets, seed phrases, networks, gas fees: using crypto today means being a bit of a nerd. So she asks for an international bank transfer, waits days for it, and pays fees on the way. Or she turns the sale down.
 
-## 2. The idea · 0:40 to 0:55
+## 2. The idea · 0:35 to 0:55
 
 **Screen:** the sign-in page. Point at the email field.
 
-> Checkout is for her. She signs up with her email and adds her bank account. Her customers pay in crypto on Solana. She gets naira, and never opens a wallet.
+> Checkout is for her. She signs up with her email, adds her bank account, and can take payments straight away. Her customers pay in crypto on Solana. She gets naira, and never opens a wallet. She takes crypto without touching crypto.
 
 ## 3. The merchant · 0:55 to 1:25
 
@@ -43,17 +43,17 @@ Before recording:
 
 **Screen:** in the buyer window, open the demo store and click Buy on the Zobo drink. Pick USDC. Point at "Send exactly", the address, the QR code and "Time left".
 
-> Now the buyer, who could be anywhere in the world. They pick a coin: USDC, USDT or SOL. Busha quotes the exact amount and gives an address just for this payment, with a countdown. Phantom, Solflare and most Solana wallets can scan the QR code.
+> Now the buyer, from anywhere. They pick a coin: USDC, USDT or SOL. Busha quotes the exact amount and gives an address just for this payment, with a countdown. Phantom, Solflare and most Solana wallets can scan the QR code.
 
 **Screen:** point at the Rate card and its "vs market" line.
 
-> She doesn't have to check rates herself. Busha's rate is checked against Coingecko's. If it's more than 3% worse, the address is refused. A stablecoin off its $1 peg is paused.
+> The buyer is protected too. Busha's rate is checked against Coingecko's. If it's more than 3% worse, the address is refused. A stablecoin off its $1 peg is paused.
 
 ## 5. One signature · 1:55 to 2:10
 
 **Screen:** click "Pay from a browser wallet", then the "Pay … USDC from this wallet" button, and approve in the wallet. Show "Seen on Solana, confirming…" and "Payment received, converting…". Cut the wait, then show Paid.
 
-> One signature. The coins land on Solana in seconds. Busha converts them to naira, and the payout to her bank starts.
+> One signature. The coins land on Solana in seconds, from anywhere, not days like a bank transfer. Busha converts them to naira, and the payout to her bank starts.
 
 ## 6. The receipt · 2:10 to 2:28
 

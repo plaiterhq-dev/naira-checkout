@@ -54,7 +54,7 @@ Every receipt shows the conversion rate next to Coingecko's rate at that moment,
 ## How Solana is used
 
 - **Payments on Solana.** Buyers pay USDC and USDT (SPL tokens) or SOL on Solana mainnet to the deposit address Busha issues for that payment.
-- **Solana Pay QR codes.** The QR on the checkout is a Solana Pay transfer request (`solana:<address>?amount=…&spl-token=…&label=…&message=…`), so any Solana wallet can scan and pay the exact amount.
+- **Solana Pay QR codes.** The QR on the checkout is a Solana Pay transfer request (`solana:<address>?amount=…&spl-token=…&label=…&message=…`), so Phantom, Solflare and most Solana wallets can scan it and pay the exact amount.
 - **Browser-wallet payments.** With Phantom, Solflare or any Wallet Standard wallet, the server builds a `transferChecked` (or SOL transfer) to the deposit address with a memo naming the checkout; the buyer signs it in their wallet ([src/lib/gateway.ts](src/lib/gateway.ts), `buildWalletTx`).
 - **Watching the chain.** While a payment is open, the app reads the deposit address's token account with `getSignaturesForAddress` and `getParsedTransaction` to show the coins arriving and to put the Solana transaction on the receipt.
 
