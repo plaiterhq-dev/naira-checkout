@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, use, useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
 import { BankCard } from "./bank-card";
@@ -30,8 +30,12 @@ export function SellerShell({ children, active = "new" }: { children: React.Reac
   );
 }
 
+/** SignedIn tells the shell when the page is only the sign-in card or the bank step, so the rail steps aside. */
+const GateContext = createContext<(on: boolean) => void>(() => {});
+
 function Shell({ children, active }: { children: React.ReactNode; active: Section }) {
   const { merchant, setMerchant } = useMerchant();
+  const [onboarding, setGate] = useState(false);
   const [links, setLinks] = useState<{ owner: string; rows: LinkRow[] } | null>(null);
 
   const owner = merchant?.id;
@@ -63,7 +67,23 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
     </Link>
   );
 
+  // Sign-in, sign-up and the bank step stand on their own, without the app's navigation.
+  if (onboarding)
+    return (
+      <GateContext value={setGate}>
+        <div className="min-h-screen flex flex-col">
+          <header className="h-[70px] md:h-[86px] shrink-0 px-5 md:px-6 flex items-center justify-between gap-4">
+            <Logo />
+            <Attribution />
+          </header>
+          {/* The page's own top bar names an app section, which means nothing before sign-in. */}
+          <div className="flex-1 flex flex-col [&>header]:hidden">{children}</div>
+        </div>
+      </GateContext>
+    );
+
   return (
+    <GateContext value={setGate}>
     <div className="min-h-screen md:flex">
       <aside className="md:w-[291px] md:shrink-0 md:h-screen md:sticky md:top-0 bg-side border-b md:border-b-0 md:border-r border-line flex flex-col">
         <div className="h-[70px] px-6 flex items-center gap-3 text-[15px]">
@@ -137,19 +157,39 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
       </aside>
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
     </div>
+    </GateContext>
   );
 }
 
 /** Set by the sign-up form: the next screen is the bank step, once. */
 export const ONBOARD_KEY = "ck_onboard_bank";
 
-/** Shows the sign-in card until a merchant is signed in; right after sign-up, the bank step first. */
-export function SignedIn({ children, note, bankBanner = true }: { children: React.ReactNode; note?: string; bankBanner?: boolean }) {
+/**
+ * Shows the sign-in card until a merchant is signed in; right after sign-up, the bank step first. While either shows,
+ * the page stands alone without the rail, unless `standalone` is false (a page with public content under the card).
+ */
+export function SignedIn({
+  children,
+  note,
+  bankBanner = true,
+  standalone = true,
+}: {
+  children: React.ReactNode;
+  note?: string;
+  bankBanner?: boolean;
+  standalone?: boolean;
+}) {
   const { merchant, loading } = useMerchant();
   const [skipped, setSkipped] = useState(false);
   // The merchant only loads in the browser (after the skeleton), so sessionStorage is there when this is read.
   const onboarding =
     !skipped && Boolean(merchant && !merchant.demo && !merchant.busha_recipient_id) && typeof window !== "undefined" && Boolean(sessionStorage.getItem(ONBOARD_KEY));
+  const gate = standalone && !loading && (!merchant || onboarding);
+  const setGate = use(GateContext);
+  useEffect(() => {
+    setGate(gate);
+    return () => setGate(false);
+  }, [gate, setGate]);
   useEffect(() => {
     // Once the bank is saved, the step is done for good.
     if (merchant?.busha_recipient_id) sessionStorage.removeItem(ONBOARD_KEY);

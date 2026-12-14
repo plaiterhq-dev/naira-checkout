@@ -153,6 +153,19 @@ drop index if exists sign_in_failures_email;
 create index if not exists sign_in_failures_email_ip on sign_in_failures(email, ip, at);
 create index if not exists sign_in_failures_ip on sign_in_failures(ip, at);
 create index if not exists sign_in_failures_at on sign_in_failures(at);
+
+-- Buyer help (src/lib/help.ts): article passages for full-text search, and a request log for rate limits.
+create table if not exists help_passages (
+  id text primary key,
+  title text not null,
+  body text not null,
+  tsv tsvector not null
+);
+create index if not exists help_passages_tsv on help_passages using gin(tsv);
+create table if not exists help_meta (key text primary key, value text not null);
+create table if not exists help_requests (ip text not null, at timestamptz not null default now());
+create index if not exists help_requests_ip on help_requests(ip, at);
+create index if not exists help_requests_at on help_requests(at);
 `;
 
 let ready: Promise<Runner> | null = null;
