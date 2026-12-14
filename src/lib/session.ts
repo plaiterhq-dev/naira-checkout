@@ -1,18 +1,20 @@
 import "server-only";
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { isCurrency, type CurrencyCode } from "./currencies";
 import { newId, one, q } from "./db";
 
 /**
- * Merchants sign in with their email: we send a 6-digit code, they type it in. No passwords and
- * no crypto wallet: merchants are paid in naira to their bank. The session is a small signed cookie.
+ * Merchants sign up and sign in with an email and password. No crypto wallet: merchants are paid in
+ * naira to their bank. The session is a small signed cookie.
  */
 
 const COOKIE = "ck_session";
 const SESSION_DAYS = 14;
-const CODE_MINUTES = 10;
-const MAX_ATTEMPTS = 5;
+const MIN_PASSWORD = 8;
+const MAX_FAILURES = 10;
+const MAX_FAILURES_PER_IP = 50;
 const DEMO_DAYS = 1;
 
 export type Merchant = {
@@ -29,6 +31,8 @@ export type Merchant = {
   bank_account_last4: string | null;
   /** True when signed in through the shared demo button: bank and store settings are then read-only. */
   demo: boolean;
+  /** An account from before passwords, signed in with its old session: it should set a password. */
+  needs_password: boolean;
 };
 
 function secret() {
@@ -38,57 +42,85 @@ function secret() {
 }
 const key = () => createHmac("sha256", secret()).update("checkout-session-v2").digest();
 const mac = (payload: string) => createHmac("sha256", key()).update(payload).digest("base64url");
-const codeHash = (email: string, code: string) => createHmac("sha256", secret()).update(`code:${email}:${code}`).digest("hex");
 
 export const normalEmail = (v: unknown) => {
   const e = typeof v === "string" ? v.trim().toLowerCase() : "";
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 200 ? e : null;
 };
 
-/** Emails a fresh sign-in code (Resend). Without RESEND_API_KEY in development, prints it to the server log instead. */
-export async function sendSignInCode(email: string): Promise<string | null> {
-  const recent = await one("select 1 from email_codes where email = $1 and expires_at > now() + interval '9 minutes 30 seconds'", [email]);
-  if (recent) return "We just sent a code. Wait a few seconds before asking for another.";
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  await q(
-    `insert into email_codes (email, code_hash, attempts, expires_at) values ($1, $2, 0, now() + interval '${CODE_MINUTES} minutes')
-     on conflict (email) do update set code_hash = $2, attempts = 0, expires_at = excluded.expires_at`,
-    [email, codeHash(email, code)],
-  );
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    if (process.env.NODE_ENV === "production") return "Email sign-in isn't set up on this server.";
-    console.log(`\n[dev] Sign-in code for ${email}: ${code}\n`);
-    return null;
-  }
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.EMAIL_FROM || "Checkout <onboarding@resend.dev>",
-      to: [email],
-      subject: `Your Checkout sign-in code: ${code}`,
-      text: `Your sign-in code is ${code}. It works for ${CODE_MINUTES} minutes.\n\nIf you didn't ask for it, ignore this email.`,
-    }),
-  }).catch(() => null);
-  return res?.ok ? null : "We couldn't send the email. Try again in a minute.";
+const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+
+/** A password hash stored as scrypt$salt$hash (base64url). */
+async function hashPassword(password: string) {
+  const salt = randomBytes(16);
+  return `scrypt$${salt.toString("base64url")}$${(await scryptAsync(password, salt, 64)).toString("base64url")}`;
+}
+async function passwordMatches(password: string, stored: string | null) {
+  const [kind, salt, hash] = (stored ?? "scrypt$AAAAAAAAAAAAAAAAAAAAAA$").split("$");
+  // Unknown emails still pay for one hash, so the reply time doesn't show which emails have accounts.
+  const got = await scryptAsync(password, Buffer.from(salt ?? "", "base64url"), 64);
+  const want = Buffer.from(hash ?? "", "base64url");
+  return kind === "scrypt" && stored !== null && want.length === got.length && timingSafeEqual(want, got);
 }
 
-/** Checks the code, creates the merchant on first sign-in, and starts the session. Returns an error or null. */
-export async function verifySignInCode(email: string, code: string): Promise<string | null> {
-  const row = await one<{ code_hash: string; attempts: number }>(
-    "update email_codes set attempts = attempts + 1 where email = $1 and expires_at > now() returning code_hash, attempts",
-    [email],
-  );
-  if (!row) return "This code expired. Ask for a new one.";
-  if (row.attempts > MAX_ATTEMPTS) return "Too many tries. Ask for a new code.";
-  const want = Buffer.from(row.code_hash);
-  const got = Buffer.from(codeHash(email, code.replace(/\D/g, "")));
-  if (want.length !== got.length || !timingSafeEqual(want, got)) return "That code isn't right.";
-  await q("delete from email_codes where email = $1", [email]);
+/** Checks a new password: 8 to 200 characters. Returns an error or null. */
+export const passwordProblem = (v: unknown) =>
+  typeof v !== "string" || v.length < MIN_PASSWORD
+    ? `Use at least ${MIN_PASSWORD} characters for your password.`
+    : v.length > 200
+      ? "That password is too long."
+      : null;
 
-  await startSession(await ensureMerchant(email), false);
+/** Creates a merchant with an email and password and starts the session. Returns an error or null. */
+export async function signUp(email: string, password: string): Promise<string | null> {
+  const bad = passwordProblem(password);
+  if (bad) return bad;
+  if (email === demoEmail()) return "An account with this email already exists. Sign in instead.";
+  const row = await one<{ id: string }>(
+    "insert into merchants (id, email, password_hash) values ($1, $2, $3) on conflict (email) do nothing returning id",
+    [newId("mer", 8), email, await hashPassword(password)],
+  );
+  if (!row) return "An account with this email already exists. Sign in instead.";
+  await startSession(row.id, false);
   return null;
+}
+
+/**
+ * Checks the email and password and starts the session. Returns an error or null.
+ * Wrong tries are counted per email from one address (so a stranger can't lock the owner out) and per address
+ * across all emails. The try is recorded before the check, so parallel requests can't slip past the limit.
+ */
+export async function signIn(email: string, password: string, ip: string): Promise<string | null> {
+  const [tries] = await q<{ mine: number; ip: number }>(
+    `with ins as (insert into sign_in_failures (email, ip) values ($1, $2) returning 1)
+     select (select count(*)::int from sign_in_failures where email = $1 and ip = $2 and at > now() - interval '15 minutes') + 1 as mine,
+            (select count(*)::int from sign_in_failures where ip = $2 and at > now() - interval '15 minutes') + 1 as ip`,
+    [email, ip],
+  );
+  if (Math.random() < 0.02) await q("delete from sign_in_failures where at < now() - interval '1 day'");
+  // Without a known address (only behind a proxy that doesn't send one) the per-address cap would lump everyone together.
+  if (tries.mine > MAX_FAILURES || (ip !== "unknown" && tries.ip > MAX_FAILURES_PER_IP)) return "Too many tries. Wait 15 minutes and try again.";
+  // The demo account only opens through its own button.
+  const row =
+    email === demoEmail() ? null : await one<{ id: string; password_hash: string | null }>("select id, password_hash from merchants where email = $1", [email]);
+  const ok = await passwordMatches(password, row?.password_hash ?? null);
+  if (!ok || !row) return "That email and password don't match an account.";
+  await q("delete from sign_in_failures where email = $1 and ip = $2", [email, ip]);
+  await startSession(row.id, false);
+  return null;
+}
+
+/**
+ * Accounts made before passwords (with emailed codes) have none. While such a merchant is still signed in,
+ * they can set one here; the session they already have proves the email was theirs. Returns an error or null.
+ */
+export async function setFirstPassword(password: string): Promise<string | null> {
+  const s = await readSession();
+  if (!s || s.demo) return "Sign in first.";
+  const bad = passwordProblem(password);
+  if (bad) return bad;
+  const row = await one("update merchants set password_hash = $2 where id = $1 and password_hash is null returning id", [s.id, await hashPassword(password)]);
+  return row ? null : "This account already has a password.";
 }
 
 async function ensureMerchant(email: string) {
@@ -97,7 +129,7 @@ async function ensureMerchant(email: string) {
   return m!.id;
 }
 
-/** The session cookie: id.exp.mode.mac, where mode is "u" for an email sign-in and "d" for the demo button. */
+/** The session cookie: id.exp.mode.mac, where mode is "u" for a password sign-in and "d" for the demo button. */
 async function startSession(id: string, demo: boolean) {
   const days = demo ? DEMO_DAYS : SESSION_DAYS;
   const exp = Math.floor(Date.now() / 1000) + days * 86400;
@@ -114,7 +146,7 @@ async function startSession(id: string, demo: boolean) {
 /** The shared demo account (for hackathon judges): the merchant with DEMO_MERCHANT_EMAIL. Off when that isn't set. */
 export const demoEmail = () => normalEmail(process.env.DEMO_MERCHANT_EMAIL);
 
-/** Signs in to the demo account without an email code. Returns an error or null. */
+/** Signs in to the demo account without a password. Returns an error or null. */
 export async function startDemoSession(): Promise<string | null> {
   const email = demoEmail();
   if (!email) return "The demo account isn't turned on here.";
@@ -145,6 +177,9 @@ async function readSession(): Promise<{ id: string; demo: boolean } | null> {
   if (mode === "d") {
     const email = demoEmail();
     if (!email || !(await one("select 1 from merchants where id = $1 and email = $2", [id, email]))) return null;
+  } else if (demoEmail() && (await one("select 1 from merchants where id = $1 and email = $2", [id, demoEmail()]))) {
+    // The demo merchant is only ever opened read-only, through its own button.
+    return null;
   }
   return { id, demo: mode === "d" };
 }
@@ -168,6 +203,7 @@ export function toMerchant(row: Record<string, unknown>, demo = false): Merchant
     bank_account_name: s("bank_account_name"),
     bank_account_last4: s("bank_account_last4"),
     demo,
+    needs_password: !demo && "password_hash" in row && !row.password_hash,
   };
 }
 

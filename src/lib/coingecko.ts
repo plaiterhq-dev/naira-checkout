@@ -60,3 +60,16 @@ export async function getPriceHistory(asset: AssetCode, currency: CurrencyCode, 
   );
   return data.prices;
 }
+
+/** What one USDC costs in each currency we support, from Coingecko: used to show prices in a buyer's own currency. */
+export async function getUsdcRates(): Promise<{ rates: Record<CurrencyCode, number>; updatedAt: number }> {
+  const vs = Object.values(CURRENCIES).map((c) => c.cg).join(",");
+  const data = await cg<Record<string, Record<string, number>>>(`/simple/price?ids=usd-coin&vs_currencies=${vs}&include_last_updated_at=true`, 300);
+  const r = data["usd-coin"] ?? {};
+  const rates = {} as Record<CurrencyCode, number>;
+  for (const [code, c] of Object.entries(CURRENCIES) as [CurrencyCode, (typeof CURRENCIES)[CurrencyCode]][]) {
+    if (!r[c.cg]) throw new Error(`Coingecko returned no USDC price in ${code}`);
+    rates[code] = r[c.cg];
+  }
+  return { rates, updatedAt: r.last_updated_at ?? 0 };
+}

@@ -37,7 +37,7 @@ Checkout lets merchants who aren't crypto savvy get paid in crypto without touch
 |---|---|
 | ![Storefront: products priced in naira, each with a buy button](docs/screenshots/store.jpg) | ![Checkout: coin picker, live Busha deposit address, Solana Pay QR code and countdown](docs/screenshots/checkout.jpg) |
 | ![New link: price, markup, and what the buyer pays in each coin at Coingecko's rate](docs/screenshots/new-link.jpg) | ![Payments: totals, payout status and Coingecko's 90-day naira price of USDC](docs/screenshots/payments.jpg) |
-| ![Merchant sign-in by email code, with the demo account for judges](docs/screenshots/sign-in.jpg) | ![Developer docs for the checkout API and webhooks](docs/screenshots/developers.jpg) |
+| ![Merchant sign-in with email and password, with the demo account for judges](docs/screenshots/sign-in.jpg) | ![Developer docs for the checkout API and webhooks](docs/screenshots/developers.jpg) |
 
 ## How Coingecko API is used
 
@@ -95,10 +95,9 @@ npm run dev
 | `BUSHA_BASE_URL` | `https://api.busha.co` for live, `https://api.sandbox.busha.so` for Busha's sandbox |
 | `BUSHA_WEBHOOK_SECRET` | Optional; verifies Busha's webhooks at `/api/busha/webhook` |
 | `DATABASE_URL` | Optional; a Postgres URL (Neon). Empty uses a local database in `./.data` |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Optional in development: without them the sign-in code prints in the server log |
 | `APP_URL` | This app's public address, used in API responses and webhooks |
 | `SOLANA_RPC_URL`, `NEXT_PUBLIC_SOLANA_RPC_URL` | Optional; mainnet's public RPC by default |
-| `DEMO_MERCHANT_EMAIL`, `DEMO_MERCHANT_NAME` | Optional; turns on "Try the demo account" for that merchant. Sign in to it once by email to set its store and bank account |
+| `DEMO_MERCHANT_EMAIL`, `DEMO_MERCHANT_NAME` | Optional; turns on "Try the demo account" for that merchant, read-only. It can't be signed in to with a password, so set its store name and address in the database (`update merchants set name = ..., handle = ... where email = ...`) |
 | `CRON_SECRET` | Optional; protects `/api/cron/sweep`, the safety net for missed Busha webhooks |
 | `MAX_SPREAD_PCT` | Optional; the most Busha's rate may be below Coingecko's, default 3 |
 
@@ -115,7 +114,7 @@ A standard Next.js app; it runs on Vercel with a Neon Postgres database. Add the
 | [src/lib/busha.ts](src/lib/busha.ts) | Busha client: deposit addresses (quote, then transfer), banks, recipients, payouts, webhook signatures |
 | [src/lib/gateway.ts](src/lib/gateway.ts) | Checkouts, deposits, the rate guard, status checks, payouts, Solana watching |
 | [src/lib/coingecko.ts](src/lib/coingecko.ts) | Coingecko prices, logos and history |
-| [src/lib/session.ts](src/lib/session.ts) | Email sign-in codes and sessions |
+| [src/lib/session.ts](src/lib/session.ts) | Email and password accounts, and sessions |
 | [src/lib/apikeys.ts](src/lib/apikeys.ts), [src/lib/webhooks.ts](src/lib/webhooks.ts) | Merchant API keys and signed webhooks |
 | [src/components/pay-checkout.tsx](src/components/pay-checkout.tsx) | The buyer's checkout |
 | [src/app/api/v1/](src/app/api/v1/) | The merchant API |

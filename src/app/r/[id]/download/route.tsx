@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { CURRENCIES, formatAsset, formatPayable } from "@/lib/currencies";
-import { payoutLabel, readReceipt } from "@/lib/receipt";
+import { confirmedLabel, feeLabel, payoutLabel, readReceipt } from "@/lib/receipt";
 
 const n = (v: number, d = 2) => new Intl.NumberFormat("en-NG", { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 
@@ -44,6 +44,8 @@ export async function GET(req: Request, ctx: RouteContext<"/r/[id]/download">) {
     ...(chain ? ([["From", chain.payer]] as [string, string][]) : []),
     ["Deposit address", d.address],
     ["Checked on Solana", !chain ? "Confirmed by the payment service" : full ? `${formatAsset(chain.received, d.asset)} arrived` : `Only ${formatAsset(chain.received, d.asset)} arrived in this transaction`],
+    ...(chain && confirmedLabel(chain) ? ([["Confirmed on Solana", confirmedLabel(chain)!]] as [string, string][]) : []),
+    ...(chain && feeLabel(chain) ? ([["Network fee", `${feeLabel(chain)}, paid by the sender`]] as [string, string][]) : []),
     ...(c.signature ? ([["Transaction", c.signature]] as [string, string][]) : []),
     ["Receipt", link],
   ];

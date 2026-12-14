@@ -1,5 +1,6 @@
 import "server-only";
 import { fetchTx, getCheckout, getDeposit, parseMemo, received, type Checkout, type Deposit, type ReceiptMemo } from "./gateway";
+import { getAssetPrices } from "./coingecko";
 import { one } from "./db";
 import { demoEmail, getMerchant } from "./session";
 
@@ -12,7 +13,15 @@ export type Receipt = {
   demo: boolean;
   payout: { status: string; amount_ngn: number } | null;
   /** The Solana transfer into the deposit address, read back from the chain. */
-  chain: { blockTime: number | null; payer: string; received: number; memo: ReceiptMemo | null } | null;
+  chain: {
+    blockTime: number | null;
+    payer: string;
+    received: number;
+    memo: ReceiptMemo | null;
+    /** The Solana network fee the buyer paid for this transfer, in SOL, and in naira at Coingecko's SOL price now. */
+    feeSol: number | null;
+    feeNgn: number | null;
+  } | null;
 };
 
 function memoOf(tx: NonNullable<Awaited<ReturnType<typeof fetchTx>>>) {
@@ -42,7 +51,13 @@ export async function readReceipt(checkoutId: string): Promise<Receipt | null> {
         payer: tx.transaction.message.accountKeys[0].pubkey.toBase58(),
         received: Math.round(received(tx, d.address, d.asset) * 1e9) / 1e9,
         memo: memoOf(tx),
+        feeSol: typeof tx.meta?.fee === "number" ? tx.meta.fee / 1e9 : null,
+        feeNgn: null,
       };
+      if (chain.feeSol !== null) {
+        const sol = await getAssetPrices("NGN").then((p) => p.SOL.fiat).catch(() => null);
+        chain.feeNgn = sol ? chain.feeSol * sol : null;
+      }
     }
   }
   return {
@@ -61,4 +76,20 @@ export function payoutLabel(r: Receipt) {
   const s = r.payout?.status;
   if (s === "awaiting_bank") return r.demo ? "Held, demo store" : "Awaiting bank";
   return s === "delivered" ? "In their bank" : s === "failed" ? "Payout failed" : "On its way";
+}
+
+/** The network fee in a few words, e.g. "0.000005 SOL, about ₦0.39 today" (naira at today's SOL price). */
+export function feeLabel(chain: NonNullable<Receipt["chain"]>) {
+  if (chain.feeSol === null) return null;
+  const sol = `${chain.feeSol.toFixed(9).replace(/0+$/, "").replace(/\.$/, "")} SOL`;
+  if (chain.feeNgn === null) return sol;
+  return `${sol}, about ₦${chain.feeNgn < 10 ? chain.feeNgn.toFixed(2) : Math.round(chain.feeNgn).toLocaleString("en-NG")} today`;
+}
+
+/** When Solana confirmed the transfer, in Lagos time to the second. */
+export function confirmedLabel(chain: NonNullable<Receipt["chain"]>) {
+  if (!chain.blockTime) return null;
+  return new Date(chain.blockTime * 1000).toLocaleString("en-GB", {
+    timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
+  });
 }

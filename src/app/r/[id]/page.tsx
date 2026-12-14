@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CURRENCIES, formatAsset, formatPayable } from "@/lib/currencies";
-import { payoutLabel, readReceipt, type Receipt } from "@/lib/receipt";
+import { confirmedLabel, feeLabel, payoutLabel, readReceipt, type Receipt } from "@/lib/receipt";
 import { explorerUrl } from "@/lib/solana";
 import { Attribution, button, Card, Dot, IconCheck, IconRate, IconTag, IconWallet, IconReceipt, EmptyState, Logo, Stat, StatGrid, Thiing, TopBar } from "@/components/ui";
 import { WalletChip } from "@/components/wallet-avatar";
@@ -83,6 +83,8 @@ function ReceiptView({ r }: { r: Receipt }) {
             )
           }
         />
+        {chain && confirmedLabel(chain) && <Row label="Confirmed on Solana" value={confirmedLabel(chain)} />}
+        {chain && feeLabel(chain) && <Row label="Network fee" value={<span>{feeLabel(chain)} <span className="text-faint">· paid by the sender</span></span>} />}
       </div>
 
       <div className="flex flex-wrap gap-2 justify-center">

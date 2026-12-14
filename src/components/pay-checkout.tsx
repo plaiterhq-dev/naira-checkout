@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocalPrice } from "./local-price";
 import QRCode from "qrcode";
 import { VersionedTransaction } from "@solana/web3.js";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
@@ -158,6 +159,9 @@ export function PayCheckout({ id }: { id: string }) {
     setData((d) => (d ? { ...d, deposit: r.deposit } : d));
   }
 
+  // The price in the buyer's own currency (Coingecko rates); a hook, so it runs before the early returns.
+  const local = useLocalPrice(data?.checkout.total ?? 0, data?.checkout.currency ?? "NGN");
+
   if (error) return <p className="text-[15px] text-red">{error}</p>;
   if (!data) return <CardSkeleton label="Loading the payment" />;
 
@@ -193,7 +197,15 @@ export function PayCheckout({ id }: { id: string }) {
                 label="Price"
                 value={n(c.total, c.total % 1 ? 2 : 0)}
                 sup={sym}
-                sub={c.currency !== "NGN" && naira ? `About ₦${shortAmount(naira)}` : c.markup_pct > 0 ? `+${c.markup_pct}% markup` : undefined}
+                sub={
+                  local
+                    ? `${local.replace(/^about/, "About")}${c.markup_pct > 0 ? ` · +${c.markup_pct}% markup` : ""}`
+                    : c.currency !== "NGN" && naira
+                      ? `About ₦${shortAmount(naira)}`
+                      : c.markup_pct > 0
+                        ? `+${c.markup_pct}% markup`
+                        : undefined
+                }
               />
               <Stat
                 icon={<IconWallet />}

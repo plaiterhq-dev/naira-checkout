@@ -143,6 +143,16 @@ update payouts p set checkout_id = p.checkout_id || ':dup:' || p.id
         or ((o.busha_transfer_id is null) = (p.busha_transfer_id is null) and o.created_at = p.created_at and o.id < p.id)));
 create unique index if not exists payouts_checkout on payouts(checkout_id);
 alter table deposits add column if not exists seen_payer text;
+alter table merchants add column if not exists password_hash text;
+create table if not exists sign_in_failures (
+  email text not null,
+  at timestamptz not null default now()
+);
+alter table sign_in_failures add column if not exists ip text not null default '';
+drop index if exists sign_in_failures_email;
+create index if not exists sign_in_failures_email_ip on sign_in_failures(email, ip, at);
+create index if not exists sign_in_failures_ip on sign_in_failures(ip, at);
+create index if not exists sign_in_failures_at on sign_in_failures(at);
 `;
 
 let ready: Promise<Runner> | null = null;

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
-import { MerchantProvider, signOutMerchant, SignInCard, useMerchant } from "./merchant";
-import { Attribution, CardSkeleton, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo, Skeleton, Thiing } from "./ui";
+import { BankCard } from "./bank-card";
+import { MerchantProvider, SetPasswordCard, signOutMerchant, SignInCard, useMerchant } from "./merchant";
+import { Attribution, button, CardSkeleton, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo, Skeleton, Thiing } from "./ui";
 
 type LinkRow = { id: string; title: string; amount: number; currency: CurrencyCode; status: string };
 
@@ -139,10 +140,64 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
   );
 }
 
-/** Shows the sign-in card until a merchant is signed in. */
-export function SignedIn({ children, note }: { children: React.ReactNode; note?: string }) {
+/** Set by the sign-up form: the next screen is the bank step, once. */
+export const ONBOARD_KEY = "ck_onboard_bank";
+
+/** Shows the sign-in card until a merchant is signed in; right after sign-up, the bank step first. */
+export function SignedIn({ children, note, bankBanner = true }: { children: React.ReactNode; note?: string; bankBanner?: boolean }) {
   const { merchant, loading } = useMerchant();
+  const [skipped, setSkipped] = useState(false);
+  // The merchant only loads in the browser (after the skeleton), so sessionStorage is there when this is read.
+  const onboarding =
+    !skipped && Boolean(merchant && !merchant.demo && !merchant.busha_recipient_id) && typeof window !== "undefined" && Boolean(sessionStorage.getItem(ONBOARD_KEY));
+  useEffect(() => {
+    // Once the bank is saved, the step is done for good.
+    if (merchant?.busha_recipient_id) sessionStorage.removeItem(ONBOARD_KEY);
+  }, [merchant?.busha_recipient_id]);
+  const finish = () => {
+    sessionStorage.removeItem(ONBOARD_KEY);
+    setSkipped(true);
+  };
   if (loading) return <CardSkeleton />;
   if (!merchant) return <SignInCard note={note} />;
-  return <>{children}</>;
+  if (onboarding) return <BankStep onSkip={finish} />;
+  const needsBank = bankBanner && !merchant.demo && !merchant.busha_recipient_id;
+  return (
+    <>
+      <SetPasswordCard />
+      {needsBank && (
+        <div className="reveal mb-6 rounded-2xl border border-line bg-side px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Thiing name="bank" size={40} />
+            <p className="text-[14px] text-muted">Add your bank account so your naira can be paid out. Payments are held and sent as soon as you add it.</p>
+          </div>
+          <Link href="/store#bank" className={button.ghost}>
+            Add bank account
+          </Link>
+        </div>
+      )}
+      {children}
+    </>
+  );
+}
+
+/** Step two of sign-up: where the naira goes. Skippable; the banner keeps reminding. */
+function BankStep({ onSkip }: { onSkip: () => void }) {
+  return (
+    <div className="reveal mx-auto w-full max-w-[640px] space-y-6">
+      <div className="text-center space-y-2">
+        <p className="text-[13px] text-faint">Step 2 of 2</p>
+        <h1 className="text-[22px] leading-tight">Where should your naira go?</h1>
+        <p className="text-[14px] text-faint">
+          Your customers pay in crypto. We convert it and send naira to this account. We check the name on the account before saving it.
+        </p>
+      </div>
+      <BankCard />
+      <div className="text-center">
+        <button type="button" onClick={onSkip} className="text-[13px] text-faint underline underline-offset-2 hover:text-muted">
+          Skip for now, I’ll add it later
+        </button>
+      </div>
+    </div>
+  );
 }
