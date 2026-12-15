@@ -143,6 +143,12 @@ async function startSession(id: string, demo: boolean) {
   });
 }
 
+/**
+ * Whether new accounts can be made. Only in local development (`next dev`) or with SIGNUPS_OPEN=1: closed by default
+ * anywhere else, since the hosted site runs on real payments and is a hackathon demo.
+ */
+export const signupsOpen = () => process.env.SIGNUPS_OPEN === "1" || process.env.NODE_ENV === "development";
+
 /** The shared demo account (for hackathon judges): the merchant with DEMO_MERCHANT_EMAIL. Off when that isn't set. */
 export const demoEmail = () => normalEmail(process.env.DEMO_MERCHANT_EMAIL);
 

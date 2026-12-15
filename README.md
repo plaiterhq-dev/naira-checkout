@@ -8,7 +8,7 @@ Built for the Coingecko x Superteam "Long Tail" hackathon, Consumer Apps track.
 
 ## Try it
 
-- **Live app:** https://crypto-checkout-murex.vercel.app. On the sign-in page, "Try the demo account" opens a shared merchant account with no email needed.
+- **Live app:** https://crypto-checkout-murex.vercel.app. On the sign-in page, "Open demo" opens a shared merchant account in one click, no sign-up needed. New sign-ups are paused on the live site, since it runs on real payments.
 - **Demo storefront:** https://crypto-checkout-murex.vercel.app/s/demo-store
 - Payments are real: the live site runs on Busha production and Solana mainnet. The demo account has no bank linked, so the naira from its payments stays in Busha.
 
@@ -16,11 +16,11 @@ Built for the Coingecko x Superteam "Long Tail" hackathon, Consumer Apps track.
 
 Most Nigerian merchants have never used crypto, and taking it today means wallets, seed phrases, networks and gas fees. Yet many of their customers, at home and abroad, would rather pay in dollar stablecoins. So a seller with customers in London or Houston asks for an international bank transfer, waits days and pays fees on the way, or turns the sale down.
 
-Checkout lets merchants who aren't crypto savvy get paid in crypto without touching it. They sign up with an email, add a bank account and share a payment link. The buyer pays on Solana from anywhere, and the merchant gets naira in their bank.
+Checkout lets merchants who aren't crypto savvy get paid in crypto without touching it. They sign up with an email and password, add a bank account and share a payment link. The buyer pays on Solana from anywhere, and the merchant gets naira in their bank.
 
 ## What it does
 
-- **Sign up with an email and a password.** No wallet needed. Sign-up and sign-in sit on their own page, and a new account lands straight on the dashboard. Judges can use "Try the demo account" on the sign-in page instead: it opens a shared merchant account with no sign-up, where bank, store, API key, webhook and product settings are read-only. From the dashboard, the merchant adds the bank account their naira should go to; the name on the account is looked up before it's saved.
+- **Sign up with an email and a password.** No wallet needed. Sign-up and sign-in sit on their own page, and a new account lands straight on the dashboard. Sign-ups are paused on the live site (it runs on real payments) and open when you run it locally. Judges use "Open demo" at the top of the sign-in page: it opens a shared merchant account with no sign-up, where bank, store, API key, webhook and product settings are read-only. From the dashboard, the merchant adds the bank account their naira should go to; the name on the account is looked up before it's saved.
 - **Three ways to sell.**
   - *Payment links:* a title and a price, shared anywhere.
   - *A storefront:* products with photos at `/s/<handle>`, each with its own buy button.
@@ -97,11 +97,12 @@ npm run dev
 | `DATABASE_URL` | Optional; a Postgres URL (Neon). Empty uses a local database in `./.data` |
 | `APP_URL` | This app's public address, used in API responses and webhooks |
 | `SOLANA_RPC_URL`, `NEXT_PUBLIC_SOLANA_RPC_URL` | Optional; mainnet's public RPC by default |
-| `DEMO_MERCHANT_EMAIL`, `DEMO_MERCHANT_NAME` | Optional; turns on "Try the demo account" for that merchant, read-only. It can't be signed in to with a password, so set its store name and address in the database (`update merchants set name = ..., handle = ... where email = ...`) |
+| `DEMO_MERCHANT_EMAIL`, `DEMO_MERCHANT_NAME` | Optional; turns on "Open demo" for that merchant, read-only. It can't be signed in to with a password, so set its store name and address in the database (`update merchants set name = ..., handle = ... where email = ...`) |
+| `SIGNUPS_OPEN` | Optional; `1` lets new accounts be made. Sign-up is open in `next dev` and closed everywhere else without it |
 | `CRON_SECRET` | Optional; protects `/api/cron/sweep`, the safety net for missed Busha webhooks |
 | `MAX_SPREAD_PCT` | Optional; the most Busha's rate may be below Coingecko's, default 3 |
 
-Open [localhost:3000](http://localhost:3000), sign in with any email (the code is in the server log), add a link, and open it as a buyer.
+Open [localhost:3000](http://localhost:3000), create an account with an email and password, add a link, and open it as a buyer.
 
 ### Deploy
 

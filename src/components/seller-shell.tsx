@@ -134,19 +134,22 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
             )}
           </div>
           {merchant && (
-            <div className="px-6 py-4 border-t border-line flex items-center justify-between gap-3 text-[13px]">
-              <span className="min-w-0 truncate text-muted">
-                {merchant.email}
-              </span>
-              <button
-                onClick={async () => {
-                  await signOutMerchant();
-                  setMerchant(null);
-                }}
-                className="shrink-0 text-faint hover:text-muted underline underline-offset-2"
-              >
-                Sign out
-              </button>
+            <div className="px-6 py-4 border-t border-line flex items-center gap-3">
+              <Avatar />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[14px] text-ink" title={merchant.email}>
+                  {merchant.email}
+                </div>
+                <button
+                  onClick={async () => {
+                    await signOutMerchant();
+                    setMerchant(null);
+                  }}
+                  className="text-[13px] text-faint hover:text-muted underline underline-offset-2"
+                >
+                  Sign out
+                </button>
+              </div>
             </div>
           )}
           <div className="px-6 h-[70px] border-t border-line flex items-center">
@@ -188,17 +191,29 @@ export function SignedIn({
     <>
       <SetPasswordCard />
       {needsBank && (
-        <div className="reveal mb-6 rounded-2xl border border-line bg-side px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Thiing name="bank" size={40} />
+        <div className="reveal mb-6 rounded-2xl border border-line bg-side px-5 py-4 flex items-start gap-4">
+          <Thiing name="bank" size={44} />
+          <div className="flex-1 min-w-0 space-y-3">
             <p className="text-[14px] text-muted">Add your bank account so your naira can be paid out. Payments are held and sent as soon as you add it.</p>
+            <Link href="/store#bank" className={button.ghost}>
+              Add bank account
+            </Link>
           </div>
-          <Link href="/store#bank" className={button.ghost}>
-            Add bank account
-          </Link>
         </div>
       )}
       {children}
     </>
+  );
+}
+
+/** The signed-in merchant's picture: a placeholder profile photo until accounts have their own. */
+function Avatar() {
+  return (
+    <span aria-hidden className="h-10 w-10 shrink-0 rounded-full overflow-hidden bg-gradient-to-b from-[#f2a35e] to-[#c2410c] grid place-items-end justify-center ring-1 ring-white/10">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" className="translate-y-[3px]">
+        <circle cx="17" cy="12" r="6.5" fill="#fff" fillOpacity="0.92" />
+        <path d="M4 34c0-7.7 5.8-13 13-13s13 5.3 13 13" fill="#fff" fillOpacity="0.92" />
+      </svg>
+    </span>
   );
 }

@@ -1,10 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { formatMoney, payableText } from "@/lib/currencies";
 import { getCheckout, latestDeposit } from "@/lib/gateway";
-import { answerHelp, helpAllowed, searchHelp, type CheckoutFacts } from "@/lib/help";
+import { answerHelp, helpAllowed, searchHelp, type CheckoutFacts, type HelpTurn } from "@/lib/help";
 
 /**
- * Buyer help: POST { question, checkout? } → { answer, sources }. The answer comes from Claude, grounded in the
+ * Buyer help: POST { question, checkout, history? } → { answer, sources }. `history` is the chat so far (up to the last
+ * six turns), so follow-ups like "and with USDT?" make sense. The answer comes from Claude, grounded in the
  * help articles that best match the question and in what the buyer can already see on their checkout.
  */
 export async function POST(req: Request) {
@@ -18,15 +19,19 @@ export async function POST(req: Request) {
   const facts = typeof b.checkout === "string" && b.checkout.length < 100 ? await checkoutFacts(b.checkout) : null;
   if (!facts) return Response.json({ error: "Open this from a checkout page to ask a question." }, { status: 400 });
 
+  const history = readHistory(b.history);
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (!(await helpAllowed(ip).catch(() => false)))
     return Response.json({ error: "Too many questions for now. Please try again in a few minutes." }, { status: 429 });
 
   let sources: { id: string; title: string }[] = [];
   try {
-    const articles = await searchHelp(question);
+    // A short follow-up rarely names its topic: search with the buyer's previous question too.
+    const lastAsked = [...history].reverse().find((t) => t.role === "user")?.text ?? "";
+    const articles = await searchHelp(`${question} ${lastAsked}`.slice(0, 1000));
     sources = articles.map((a) => ({ id: a.id, title: a.title }));
-    const answer = await answerHelp(question, articles, facts);
+    const answer = await answerHelp(question, articles, facts, history);
     if (!answer)
       return Response.json({ answer: "Sorry, I can't help with that one. The articles below may answer it, or you can contact the merchant.", sources });
     return Response.json({ answer, sources });
@@ -39,6 +44,27 @@ export async function POST(req: Request) {
       { status },
     );
   }
+}
+
+/** The last six turns, alternating and starting with the buyer, each trimmed; anything malformed is dropped. */
+function readHistory(raw: unknown): HelpTurn[] {
+  if (!Array.isArray(raw)) return [];
+  const turns = raw
+    .slice(-12)
+    .filter((t): t is { role: string; text: string } => !!t && typeof t === "object" && typeof t.text === "string" && (t.role === "user" || t.role === "assistant"))
+    .map((t) => ({ role: t.role as HelpTurn["role"], text: t.text.trim().slice(0, t.role === "user" ? 500 : 1200) }))
+    .filter((t) => t.text.length > 0)
+    .slice(-6);
+  const out: HelpTurn[] = [];
+  for (const t of turns) {
+    if (out.length === 0) {
+      if (t.role === "user") out.push(t);
+    } else if (out[out.length - 1].role === t.role) out[out.length - 1] = t; // keep the newer of two same-role turns
+    else out.push(t);
+  }
+  // The newest question is sent on its own, so the history must end with an answer.
+  if (out.length && out[out.length - 1].role === "user") out.pop();
+  return out;
 }
 
 /** Only what the buyer's own page already shows them. */

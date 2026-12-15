@@ -69,13 +69,18 @@ export function SignInCard({ note }: { note?: string }) {
   const [busy, setBusy] = useState<"" | "auth" | "demo">("");
   const [error, setError] = useState("");
   const [demoOn, setDemoOn] = useState(false);
+  const [signupsOpen, setSignupsOpen] = useState(true);
   const signup = mode === "signup";
 
   useEffect(() => {
     let live = true;
     fetch("/api/auth/demo")
       .then((r) => r.json())
-      .then((d) => live && setDemoOn(Boolean(d.enabled)))
+      .then((d) => {
+        if (!live) return;
+        setDemoOn(Boolean(d.enabled));
+        setSignupsOpen(d.signups !== false);
+      })
       .catch(() => {});
     return () => {
       live = false;
@@ -126,81 +131,99 @@ export function SignInCard({ note }: { note?: string }) {
       <div className="flex flex-col items-center text-center gap-3">
         <Thiing name="shop" size={56} />
         <div className="space-y-1">
-          <h1 className="text-[22px] leading-tight">{signup ? "Create your account" : "Welcome back"}</h1>
+          <h1 className="text-[22px] leading-tight">{signup ? (signupsOpen ? "Create your account" : "Sign-ups are paused") : "Welcome back"}</h1>
           <p className="text-[13px] text-faint">
             {(!signup && note) || "Sell to customers who pay in crypto. You get naira in your bank. No wallet or crypto knowledge needed."}
           </p>
         </div>
       </div>
 
+      {demoOn && (
+        <div className="morph-in rounded-xl border border-line bg-card p-4 flex items-center gap-3">
+          <Thiing name="key" size={40} />
+          <div className="flex-1 min-w-0">
+            <p className="text-[14px]">Judging Checkout?</p>
+            <p className="text-[13px] text-faint">Open the demo merchant account in one click. No sign-up needed.</p>
+          </div>
+          <button type="button" disabled={busy !== ""} onClick={tryDemo} className={`${button.primary} shrink-0`}>
+            {busy === "demo" ? <Busy>Opening…</Busy> : "Open demo"}
+          </button>
+        </div>
+      )}
+
       <div role="group" aria-label="Sign in or create an account" className="flex gap-1 rounded-xl border border-line p-1">
         {tab("signin", "Sign in")}
         {tab("signup", "Create account")}
       </div>
 
-      <form onSubmit={submit} className="space-y-4">
-        <label className="block space-y-1.5">
-          <span className="text-[13px] text-muted">Email</span>
-          <input
-            className={field}
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@yourshop.com"
-            required
-          />
-        </label>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[13px]">
-            <label htmlFor="ck-password" className="text-muted">
-              Password
-            </label>
-            <button
-              type="button"
-              onClick={() => setShow((v) => !v)}
-              aria-pressed={show}
-              className="text-faint hover:text-muted underline underline-offset-2"
-            >
-              {show ? "Hide password" : "Show password"}
-            </button>
-          </div>
-          <input
-            id="ck-password"
-            className={field}
-            type={show ? "text" : "password"}
-            autoComplete={signup ? "new-password" : "current-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={signup ? "At least 8 characters" : "Your password"}
-            minLength={signup ? 8 : undefined}
-            maxLength={200}
-            required
-          />
-        </div>
-        {error && (
-          <p role="alert" className="text-[14px] text-red flash">
-            {error}
+      {signup && !signupsOpen ? (
+        <div className="morph-in rounded-xl border border-line bg-card px-5 py-6 flex flex-col items-center text-center gap-3">
+          <Thiing name="hourglass" size={48} />
+          <p className="text-[15px]">We&rsquo;re not taking new accounts yet</p>
+          <p className="text-[13px] text-faint">
+            Checkout is a hackathon demo running on real payments, so we&rsquo;re not taking new sign-ups yet.
+            {demoOn ? " Open the demo account above to look around." : ""}
           </p>
-        )}
-        <button disabled={busy !== "" || !email.includes("@") || password.length < (signup ? 8 : 1)} className={`${button.primary} w-full h-11`}>
-          {busy === "auth" ? <Busy>{signup ? "Creating your account…" : "Signing in…"}</Busy> : signup ? "Create account" : "Sign in"}
-        </button>
-        <p className="text-center text-[13px] text-faint">
-          {signup ? "Already have an account? " : "New to Checkout? "}
-          <button type="button" onClick={() => switchTo(signup ? "signin" : "signup")} className="text-muted underline underline-offset-2 hover:text-ink">
-            {signup ? "Sign in" : "Create an account"}
-          </button>
-        </p>
-      </form>
-
-      {demoOn && (
-        <div className="border-t border-line pt-5 flex flex-col items-center gap-3 text-center">
-          <span className="text-[13px] text-faint">Judging or just looking? Use the demo merchant account, no sign-up needed.</span>
-          <button type="button" disabled={busy !== ""} onClick={tryDemo} className={`${button.ghost} w-full`}>
-            {busy === "demo" ? <Busy>Opening the demo…</Busy> : "Try the demo account"}
+          <button type="button" onClick={() => switchTo("signin")} className="text-[13px] text-muted underline underline-offset-2 hover:text-ink">
+            Back to sign in
           </button>
         </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <label className="block space-y-1.5">
+            <span className="text-[13px] text-muted">Email</span>
+            <input
+              className={field}
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@yourshop.com"
+              required
+            />
+          </label>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[13px]">
+              <label htmlFor="ck-password" className="text-muted">
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => setShow((v) => !v)}
+                aria-pressed={show}
+                className="text-faint hover:text-muted underline underline-offset-2"
+              >
+                {show ? "Hide password" : "Show password"}
+              </button>
+            </div>
+            <input
+              id="ck-password"
+              className={field}
+              type={show ? "text" : "password"}
+              autoComplete={signup ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={signup ? "At least 8 characters" : "Your password"}
+              minLength={signup ? 8 : undefined}
+              maxLength={200}
+              required
+            />
+          </div>
+          {error && (
+            <p role="alert" className="text-[14px] text-red flash">
+              {error}
+            </p>
+          )}
+          <button disabled={busy !== "" || !email.includes("@") || password.length < (signup ? 8 : 1)} className={`${button.primary} w-full h-11`}>
+            {busy === "auth" ? <Busy>{signup ? "Creating your account…" : "Signing in…"}</Busy> : signup ? "Create account" : "Sign in"}
+          </button>
+          <p className="text-center text-[13px] text-faint">
+            {signup ? "Already have an account? " : "New to Checkout? "}
+            <button type="button" onClick={() => switchTo(signup ? "signin" : "signup")} className="text-muted underline underline-offset-2 hover:text-ink">
+              {signup ? "Sign in" : "Create an account"}
+            </button>
+          </p>
+        </form>
       )}
     </div>
   );
@@ -210,6 +233,7 @@ export function SignInCard({ note }: { note?: string }) {
 export function SetPasswordCard() {
   const { merchant, setMerchant } = useMerchant();
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   if (!merchant?.needs_password) return null;
@@ -225,32 +249,45 @@ export function SetPasswordCard() {
     setMerchant(r.d.merchant);
   }
   return (
-    <form onSubmit={save} className="reveal mb-6 rounded-2xl border border-line bg-side p-5 space-y-3">
-      <div className="space-y-1">
-        <div className="text-[15px]">Set a password</div>
-        <p className="text-[13px] text-faint">Sign-in now uses a password. Set one so you can sign in again after this session ends.</p>
+    <form onSubmit={save} className="reveal mb-6 rounded-2xl border border-line bg-side px-5 py-4 flex items-start gap-4">
+      <Thiing name="key" size={44} />
+      <div className="flex-1 min-w-0 space-y-3">
+        <div className="space-y-1">
+          <div className="text-[15px]">Set a password</div>
+          <p className="text-[13px] text-faint">Sign-in now uses a password. Set one so you can sign in again after this session ends.</p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <input
+              className={`${field} pr-16`}
+              type={show ? "text" : "password"}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              aria-label="New password"
+              minLength={8}
+              maxLength={200}
+            />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              aria-label={show ? "Hide password" : "Show password"}
+              className="absolute right-2 top-1/2 -translate-y-1/2 h-8 px-2 rounded-md text-[13px] text-faint hover:text-muted"
+            >
+              {show ? "Hide" : "Show"}
+            </button>
+          </div>
+          <button disabled={busy || password.length < 8} className={`${button.primary} h-11 whitespace-nowrap`}>
+            {busy ? <Busy>Saving…</Busy> : "Save password"}
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="text-[14px] text-red flash">
+            {error}
+          </p>
+        )}
       </div>
-      <div className="flex flex-col sm:flex-row gap-3">
-        <input
-          className={field}
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="At least 8 characters"
-          aria-label="New password"
-          minLength={8}
-          maxLength={200}
-        />
-        <button disabled={busy || password.length < 8} className={`${button.primary} h-11 whitespace-nowrap`}>
-          {busy ? <Busy>Saving…</Busy> : "Save password"}
-        </button>
-      </div>
-      {error && (
-        <p role="alert" className="text-[14px] text-red flash">
-          {error}
-        </p>
-      )}
     </form>
   );
 }

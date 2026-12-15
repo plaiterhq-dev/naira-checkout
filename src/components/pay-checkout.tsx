@@ -296,7 +296,7 @@ export function PayCheckout({ id }: { id: string }) {
             <p className="text-center text-[13px] text-faint">Pick a coin to get a payment address. You’ll have a few minutes to send it.</p>
           )}
 
-          <BuyerHelp checkoutId={c.id} />
+          <BuyerHelp checkoutId={c.id} hidden={!!pill} />
         </div>
       )}
       {pill && <PayPill s={pill} />}

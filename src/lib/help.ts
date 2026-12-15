@@ -89,9 +89,11 @@ export type CheckoutFacts = {
 /** Merchant-written text goes into the prompt as data: no angle brackets, so it can't close or open a tag. */
 const clean = (s: string) => s.replace(/[<>]/g, "").slice(0, 120);
 
-/** One answer from Claude, grounded in the retrieved articles. Returns null when Claude declines. */
+/** An earlier turn of the same help chat, as the buyer's browser sent it back. */
+export type HelpTurn = { role: "user" | "assistant"; text: string };
 
-export async function answerHelp(question: string, articles: HelpArticle[], facts: CheckoutFacts | null): Promise<string | null> {
+/** One answer from Claude, grounded in the retrieved articles. Returns null when Claude declines. */
+export async function answerHelp(question: string, articles: HelpArticle[], facts: CheckoutFacts | null, history: HelpTurn[] = []): Promise<string | null> {
   const client = new Anthropic();
   const context = articles.map((a) => `<article id="${a.id}" title="${a.title}">\n${a.body}\n</article>`).join("\n");
   const checkout = facts
@@ -112,7 +114,11 @@ export async function answerHelp(question: string, articles: HelpArticle[], fact
     fallbacks: "default",
     output_config: { effort: "low" },
     system: SYSTEM,
-    messages: [{ role: "user", content: `${context}\n${checkout}\n\n<question>\n${question}\n</question>` }],
+    // Earlier turns go first as plain text; the articles and checkout details ride with the newest question only.
+    messages: [
+      ...history.map((t) => ({ role: t.role, content: t.text })),
+      { role: "user" as const, content: `${context}\n${checkout}\n\n<question>\n${question}\n</question>` },
+    ],
   });
   if (response.stop_reason === "refusal") return null;
   const text = response.content
