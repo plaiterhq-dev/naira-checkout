@@ -4,7 +4,7 @@ import { HELP_ARTICLES } from "@/lib/help-articles";
 
 export const metadata: Metadata = { title: "Help paying" };
 
-/** The buyer help articles in full: the same text the checkout's help box answers from. */
+/** The buyer help articles in full, linked from every checkout. */
 export default function HelpPage() {
   return (
     <div className="min-h-screen flex flex-col">

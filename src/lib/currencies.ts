@@ -8,7 +8,7 @@ export const CURRENCIES = {
   ZAR: { symbol: "R", name: "South African rand", cg: "zar", locale: "en-ZA" },
 } as const;
 export type CurrencyCode = keyof typeof CURRENCIES;
-export const isCurrency = (c: unknown): c is CurrencyCode => typeof c === "string" && c in CURRENCIES;
+export const isCurrency = (c: unknown): c is CurrencyCode => typeof c === "string" && Object.hasOwn(CURRENCIES, c);
 
 export const ASSETS = {
   USDC: { name: "USD Coin", cg: "usd-coin", decimals: 6, stable: true },
@@ -17,7 +17,7 @@ export const ASSETS = {
 } as const;
 export type AssetCode = keyof typeof ASSETS;
 export const ASSET_CODES = Object.keys(ASSETS) as AssetCode[];
-export const isAsset = (a: unknown): a is AssetCode => typeof a === "string" && a in ASSETS;
+export const isAsset = (a: unknown): a is AssetCode => typeof a === "string" && Object.hasOwn(ASSETS, a);
 
 /** A stablecoin trading outside this band on Coingecko is paused at checkout. */
 export const PEG_BAND = { min: 0.99, max: 1.01 };

@@ -8,7 +8,6 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { ASSET_CODES, CURRENCIES, formatAsset, formatPayable, payableText, shortAmount, type AssetCode, type CurrencyCode } from "@/lib/currencies";
 import { PayPill, type Sending } from "./pay-pill";
-import { BuyerHelp } from "./buyer-help";
 import { Busy, button, Card, CardSkeleton, Dot, IconCheck, IconClock, IconCopy, IconRate, IconTag, IconWallet, Skeleton, Spinner, Stat, StatGrid, Thiing } from "./ui";
 import { useFlash } from "@/lib/use-flash";
 
@@ -296,7 +295,12 @@ export function PayCheckout({ id }: { id: string }) {
             <p className="text-center text-[13px] text-faint">Pick a coin to get a payment address. You’ll have a few minutes to send it.</p>
           )}
 
-          <BuyerHelp checkoutId={c.id} hidden={!!pill} />
+          <p className="text-center text-[13px] text-faint">
+            New to paying in crypto?{" "}
+            <a href="/help" target="_blank" rel="noreferrer" className="text-muted underline underline-offset-2 hover:text-ink">
+              Read the step-by-step guide
+            </a>
+          </p>
         </div>
       )}
       {pill && <PayPill s={pill} />}

@@ -149,6 +149,13 @@ async function startSession(id: string, demo: boolean) {
  */
 export const signupsOpen = () => process.env.SIGNUPS_OPEN === "1" || process.env.NODE_ENV === "development";
 
+/**
+ * A checkout made in the shared demo account's dashboard (a link, or anything but its store's own products). These
+ * never get a payment address, so nobody can be talked into paying one.
+ */
+export const isDemoCheckout = (c: { source: string }, merchantEmail?: string | null) =>
+  c.source !== "store" && !!merchantEmail && merchantEmail === demoEmail();
+
 /** The shared demo account (for hackathon judges): the merchant with DEMO_MERCHANT_EMAIL. Off when that isn't set. */
 export const demoEmail = () => normalEmail(process.env.DEMO_MERCHANT_EMAIL);
 

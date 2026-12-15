@@ -1,6 +1,6 @@
 /**
- * Buyer help articles: the knowledge the checkout's help box answers from (see src/lib/help.ts).
- * Shared by server and client: the /help page renders them too. Keep each one short and true to the app.
+ * Buyer help articles, shown in full at /help (linked from every checkout). Checkout Assist also searches them
+ * (src/lib/help.ts) for "what does my buyer see" questions. Shared by server and client. Keep each one short and true to the app.
  */
 export type HelpArticle = { id: string; title: string; body: string };
 

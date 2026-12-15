@@ -79,7 +79,7 @@ body {
 .reveal > .morph-in {
   animation-delay: 0s;
 }
-/* The help chat grows out of its button at the bottom right. */
+/* Checkout Assist grows out of its button at the bottom right. */
 .help-pop {
   transform-origin: bottom right;
   animation: help-pop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);

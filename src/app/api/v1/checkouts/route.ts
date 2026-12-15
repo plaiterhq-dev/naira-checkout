@@ -4,7 +4,7 @@ import { apiCheckout, createCheckout, toCheckout } from "@/lib/gateway";
 import { q } from "@/lib/db";
 import { MARKUP_MAX_PCT } from "@/lib/quote";
 
-const isLocal = (u: URL) => u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname);
+const isLocal = (u: URL) => process.env.NODE_ENV === "development" && u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname);
 
 /**
  * Create a checkout from your own server.

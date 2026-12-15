@@ -3,7 +3,7 @@ import { refreshCheckout, startPayout, toCheckout } from "@/lib/gateway";
 
 /**
  * Safety net for missed webhooks and closed tabs. Re-checks open checkouts with a deposit that is live, or ran
- * out in the last day, and sends payouts that were waiting for a bank account the merchant has since added.
+ * out in the last two days (the Vercel cron in vercel.json runs it daily), and sends payouts that were waiting for a bank account the merchant has since added.
  * Run it on a schedule with Authorization: Bearer $CRON_SECRET.
  */
 export async function GET(req: Request) {
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const rows = await q(
     `select c.* from checkouts c where c.status = 'open' and exists
        (select 1 from deposits d where d.checkout_id = c.id
-          and d.status in ('pending', 'processing', 'funds_received', 'expired') and d.expires_at > now() - interval '24 hours') limit 100`,
+          and d.status in ('pending', 'processing', 'funds_received', 'expired') and d.expires_at > now() - interval '48 hours') limit 100`,
   );
   let paid = 0;
   for (const r of rows) {

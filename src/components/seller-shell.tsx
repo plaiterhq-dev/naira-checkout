@@ -3,6 +3,7 @@
 import { createContext, use, useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
+import { SellerAssistant } from "./seller-assistant";
 import { MerchantProvider, SetPasswordCard, signOutMerchant, SignInCard, useMerchant } from "./merchant";
 import { Attribution, button, CardSkeleton, IconCode, IconLink, IconPlus, IconReceipt, IconStore, Logo, Skeleton, Thiing } from "./ui";
 
@@ -158,6 +159,7 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
         </div>
       </aside>
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
+      {merchant && <SellerAssistant />}
     </div>
     </GateContext>
   );

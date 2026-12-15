@@ -30,6 +30,7 @@ Checkout lets merchants who aren't crypto savvy get paid in crypto without touch
 - **Live status.** The page checks every few seconds: waiting, received and converting, then paid. When paid, the buyer gets a receipt and, for API checkouts, is sent back to the merchant's site.
 - **Naira to the bank.** Once Busha has converted the coins, the payout to the merchant's bank starts. Payments taken before a bank account is added wait, and go out when it's added.
 - **Merchant dashboard.** Every payment with what the buyer sent, the naira received, how the rate compared with Coingecko's, and where the payout stands, over a 90-day chart of the naira price of USDC with each stablecoin payment marked on it.
+- **Checkout Assist.** An AI assistant at the bottom right of the dashboard. The merchant asks in their own words: what they made this week, why a payment is held, how to connect their website, or a description for a product. It answers from that merchant's own links, payments, payouts and products (read fresh for each question, never another merchant's) and from Checkout's guides. It reads and drafts, and can't change anything. Buyers get a step-by-step guide at `/help`, linked from every checkout.
 
 ## Screenshots
 
@@ -94,6 +95,7 @@ npm run dev
 | `BUSHA_PROFILE_ID` | The Busha business profile to act as |
 | `BUSHA_BASE_URL` | `https://api.busha.co` for live, `https://api.sandbox.busha.so` for Busha's sandbox |
 | `BUSHA_WEBHOOK_SECRET` | Optional; verifies Busha's webhooks at `/api/busha/webhook` |
+| `ANTHROPIC_API_KEY` | Powers Checkout Assist; without it the assistant says it isn't available |
 | `DATABASE_URL` | Optional; a Postgres URL (Neon). Empty uses a local database in `./.data` |
 | `APP_URL` | This app's public address, used in API responses and webhooks |
 | `SOLANA_RPC_URL`, `NEXT_PUBLIC_SOLANA_RPC_URL` | Optional; mainnet's public RPC by default |
@@ -106,7 +108,7 @@ Open [localhost:3000](http://localhost:3000), create an account with an email an
 
 ### Deploy
 
-A standard Next.js app; it runs on Vercel with a Neon Postgres database. Add the variables above, point a Busha webhook at `https://<your domain>/api/busha/webhook`, and schedule `/api/cron/sweep` every few minutes with `Authorization: Bearer <CRON_SECRET>`.
+A standard Next.js app; it runs on Vercel with a Neon Postgres database. Add the variables above, point a Busha webhook at `https://<your domain>/api/busha/webhook`, and set `CRON_SECRET`: `vercel.json` schedules `/api/cron/sweep` daily (Vercel sends `Authorization: Bearer <CRON_SECRET>`). On a paid plan, run it every few minutes instead.
 
 ## Project layout
 

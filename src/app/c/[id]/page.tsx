@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCheckout } from "@/lib/gateway";
-import { getMerchant } from "@/lib/session";
+import { getMerchant, isDemoCheckout } from "@/lib/session";
 import { MerchantBack } from "@/components/merchant-back";
 import { PayCheckout } from "@/components/pay-checkout";
 import { WalletProviders } from "@/components/wallet-providers";
@@ -12,7 +12,10 @@ export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/c/[id]">): Promise<Metadata> {
   const c = await getCheckout((await params).id);
-  return { title: c ? `Pay for ${c.title}` : "Payment" };
+  if (!c) return { title: "Payment" };
+  // A demo link's title is free text from anyone: keep it out of link previews and search.
+  if (isDemoCheckout(c, (await getMerchant(c.merchant))?.email)) return { title: "Demo link", robots: { index: false } };
+  return { title: `Pay for ${c.title}` };
 }
 
 export default async function CheckoutPage({ params }: PageProps<"/c/[id]">) {
@@ -20,6 +23,7 @@ export default async function CheckoutPage({ params }: PageProps<"/c/[id]">) {
   const c = await getCheckout(id);
   if (!c) notFound();
   const m = await getMerchant(c.merchant);
+  const demoLink = isDemoCheckout(c, m?.email);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -47,6 +51,11 @@ export default async function CheckoutPage({ params }: PageProps<"/c/[id]">) {
         </span>
       </TopBar>
       <main className="flex-1 w-full max-w-[764px] mx-auto px-5 pt-16 pb-24">
+        {demoLink && (
+          <p role="note" className="mb-8 rounded-xl border border-line bg-side px-4 py-3 text-center text-[14px] text-muted">
+            This link was made in the demo account. Please don&rsquo;t send money to it: it can&rsquo;t take payments.
+          </p>
+        )}
         <WalletProviders>
           <PayCheckout id={c.id} />
         </WalletProviders>

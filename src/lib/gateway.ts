@@ -31,7 +31,9 @@ import { notify } from "./webhooks";
  */
 
 /** Most a Busha rate may fall below Coingecko's market rate before we refuse it, in percent. */
-export const MAX_SPREAD_PCT = Number(process.env.MAX_SPREAD_PCT || 3);
+// A typo in the setting must not switch the check off (NaN compares false), so anything unusable means 3.
+const spreadSetting = Number(process.env.MAX_SPREAD_PCT);
+export const MAX_SPREAD_PCT = Number.isFinite(spreadSetting) && spreadSetting > 0 && spreadSetting <= 50 ? spreadSetting : 3;
 export const MEMO_PROGRAM = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 /** Coins Busha takes on Solana but can't sell for naira (is_ramp_sell_supported false in its currency list). */
 const NO_NAIRA = new Set<string>((process.env.BUSHA_NO_NAIRA ?? "").split(",").filter(Boolean));
@@ -589,7 +591,6 @@ export function publicCheckout(c: Checkout) {
     market_rate_ngn: c.marketRateNgn,
     signature: c.signature,
     payer: c.payer,
-    client_reference: c.clientReference,
     success_url: c.successUrl,
     source: c.source,
     created_at: c.createdAt,

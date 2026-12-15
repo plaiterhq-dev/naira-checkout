@@ -4,24 +4,22 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Busy, field } from "./ui";
 
-type Source = { id: string; title: string };
-type Message =
-  | { role: "user"; text: string }
-  | { role: "assistant"; text: string; sources: Source[]; error?: boolean };
+type Message = { role: "user"; text: string } | { role: "assistant"; text: string; error?: boolean };
 
 const noop = () => () => {};
 
 const SUGGESTIONS = [
-  "How do I pay from an exchange?",
-  "Which coin should I pick?",
-  "What if the countdown runs out?",
+  "How much have I made this week?",
+  "Why is a payment held?",
+  "Write a description for one of my products",
+  "How do I connect my website?",
 ];
 
 /**
- * "Need help paying?": a chat button at the bottom right of the checkout that opens a small help chat. The buyer asks
- * in their own words; answers come from Checkout's help articles and this checkout's details (/api/help).
+ * Checkout Assist: a button at the bottom right of the dashboard that opens a small chat. The merchant asks in their
+ * own words; answers come from their own sales, payouts and products and Checkout's guides (/api/assistant).
  */
-export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; hidden?: boolean }) {
+export function SellerAssistant() {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,8 +31,6 @@ export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; 
 
   // Rendered into <body> (so the page's own animations and stacking never move or hide it), once in the browser.
   const mounted = useSyncExternalStore(noop, () => true, () => false);
-  // The "Sending…" pill takes the bottom of the screen once coins arrive: step aside for it.
-  if (hidden && open) setOpen(false);
 
   const show = () => {
     setOpen(true);
@@ -67,24 +63,24 @@ export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; 
     setBusy(true);
     let reply: Message;
     try {
-      const res = await fetch("/api/help", {
+      const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: q, checkout: checkoutId, history }),
+        body: JSON.stringify({ question: q, history }),
       });
       const j = await res.json().catch(() => ({}));
       reply = j.answer
-        ? { role: "assistant", text: j.answer, sources: j.sources ?? [] }
-        : { role: "assistant", text: j.error || "Something went wrong. Please try again.", sources: j.sources ?? [], error: true };
+        ? { role: "assistant", text: j.answer }
+        : { role: "assistant", text: j.error || "Something went wrong. Please try again.", error: true };
     } catch {
-      reply = { role: "assistant", text: "Couldn't reach Checkout. Check your connection and try again.", sources: [], error: true };
+      reply = { role: "assistant", text: "Couldn't reach Checkout. Check your connection and try again.", error: true };
     }
     setMessages((m) => [...m, reply]);
     setBusy(false);
     setTimeout(() => input.current?.focus(), 0);
   }
 
-  if (!mounted || hidden) return null;
+  if (!mounted) return null;
   return createPortal(
     <>
       {!open && (
@@ -92,20 +88,20 @@ export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; 
           ref={launcher}
           type="button"
           aria-haspopup="dialog"
-          aria-label="Need help paying?"
+          aria-label="Ask Checkout Assist"
           onClick={show}
           className="press fixed bottom-5 right-5 z-[60] flex items-center gap-2 h-12 px-3.5 sm:pl-4 sm:pr-5 rounded-full bg-ink text-paper text-[15px] font-medium shadow-[0_8px_30px_rgba(0,0,0,0.45)] hover:bg-white"
         >
-          <IconChat />
-          <span className="hidden sm:inline">Need help paying?</span>
+          <IconSpark />
+          <span className="hidden sm:inline">Ask Checkout Assist</span>
         </button>
       )}
 
       {open && (
         <section
-          id="ck-help"
+          id="ck-assist"
           role="dialog"
-          aria-labelledby="ck-help-title"
+          aria-labelledby="ck-assist-title"
           onKeyDown={(e) => {
             if (e.key === "Escape") close();
           }}
@@ -115,15 +111,15 @@ export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icon.svg" alt="" aria-hidden className="h-8 w-8 shrink-0" />
             <div className="min-w-0 flex-1">
-              <h2 id="ck-help-title" className="text-[15px] leading-tight">
-                Help with this payment
+              <h2 id="ck-assist-title" className="text-[15px] leading-tight">
+                Checkout Assist
               </h2>
-              <p className="text-[12px] text-faint truncate">Answers from Checkout&rsquo;s help articles</p>
+              <p className="text-[12px] text-faint truncate">Answers from your sales and Checkout&rsquo;s guides</p>
             </div>
             <button
               type="button"
               onClick={close}
-              aria-label="Close help"
+              aria-label="Close Checkout Assist"
               className="press h-9 w-9 shrink-0 grid place-items-center rounded-full text-faint hover:text-ink hover:bg-card"
             >
               <IconClose />
@@ -133,7 +129,7 @@ export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; 
           {/* Always mounted, so screen readers announce each answer when it arrives. */}
           <div ref={list} aria-live="polite" aria-relevant="additions" aria-busy={busy} className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
             <Bubble side="left">
-              Hi! Ask me anything about paying this checkout: which coin to pick, paying from a wallet or an exchange, or the countdown.
+              Hi! I can see your links, payments, payouts and products. Ask me about your sales, how something works in Checkout, or to write a product description.
             </Bubble>
             {messages.length === 0 && !busy && (
               <div className="flex flex-wrap gap-2 pt-1">
@@ -159,19 +155,6 @@ export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; 
                   <Bubble side="left" error={m.error}>
                     {m.text}
                   </Bubble>
-                  {m.sources.length > 0 && (
-                    <p className="text-[12px] text-faint pl-1">
-                      {m.error ? "" : "From our help articles: "}
-                      {m.sources.map((s, j) => (
-                        <span key={s.id}>
-                          {j > 0 && ", "}
-                          <a href={`/help#${s.id}`} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
-                            {s.title}
-                          </a>
-                        </span>
-                      ))}
-                    </p>
-                  )}
                 </div>
               ),
             )}
@@ -190,16 +173,16 @@ export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; 
               }}
               className="flex gap-2"
             >
-              <label htmlFor="ck-help-q" className="sr-only">
+              <label htmlFor="ck-assist-q" className="sr-only">
                 Your question
               </label>
               <input
-                id="ck-help-q"
+                id="ck-assist-q"
                 ref={input}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 maxLength={500}
-                placeholder="Ask anything about paying"
+                placeholder="Ask about your sales or Checkout"
                 autoComplete="off"
                 className={`${field} flex-1 min-w-0 text-[16px] sm:text-[15px]`}
               />
@@ -213,7 +196,7 @@ export function BuyerHelp({ checkoutId, hidden = false }: { checkoutId: string; 
               </button>
             </form>
             <p className="text-[11px] leading-snug text-faint px-1">
-              Answers are written by AI and can be wrong. Always check the amount and address on the checkout.
+              Checkout Assist uses AI and can be wrong. Check important numbers on your Payments page.
             </p>
           </div>
         </section>
@@ -237,10 +220,11 @@ function Bubble({ side, error, children }: { side: "left" | "right"; error?: boo
   );
 }
 
-function IconChat() {
+function IconSpark() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+      <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />
     </svg>
   );
 }

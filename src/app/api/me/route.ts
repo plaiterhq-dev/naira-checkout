@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { CURRENCIES } from "@/lib/currencies";
+import { isCurrency } from "@/lib/currencies";
 import { MARKUP_MAX_PCT } from "@/lib/quote";
 import { currentMerchant, getMerchant } from "@/lib/session";
 
@@ -22,7 +22,7 @@ export async function PATCH(req: Request) {
   if (handle && !HANDLE.test(handle)) {
     return Response.json({ error: "Store address: 3 to 32 letters, numbers or dashes." }, { status: 400 });
   }
-  const currency = typeof b.currency === "string" && b.currency in CURRENCIES ? b.currency : me.currency;
+  const currency = isCurrency(b.currency) ? b.currency : me.currency;
   const markup = typeof b.markup_pct === "number" ? Math.min(MARKUP_MAX_PCT, Math.max(0, Math.round(b.markup_pct * 10) / 10)) : me.markup_pct;
 
   if (handle && handle !== me.handle) {
