@@ -28,7 +28,7 @@ export function BuyButton({ handle, productId, label = "Buy" }: { handle: string
   return (
     <div className="space-y-2">
       <button onClick={buy} disabled={busy} className={`${button.primary} w-full`}>
-        {busy ? <Busy>Opening checkout…</Busy> : label}
+        {busy ? <Busy>Opening…</Busy> : label}
       </button>
       {error && <p role="alert" className="text-[13px] text-red flash">{error}</p>}
     </div>
