@@ -158,7 +158,13 @@ function Shell({ children, active }: { children: React.ReactNode; active: Sectio
           </div>
         </div>
       </aside>
-      <div className="flex-1 min-w-0 flex flex-col">{children}</div>
+      <div className="flex-1 min-w-0 flex flex-col">
+        {children}
+        {/* On phones the side rail's footer is hidden, so the credit goes under the page instead. */}
+        <div className="md:hidden px-5 py-6 border-t border-line">
+          <Attribution />
+        </div>
+      </div>
       {merchant && <SellerAssistant />}
     </div>
     </GateContext>

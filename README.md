@@ -39,7 +39,7 @@ Checkout lets merchants who aren't crypto savvy get paid in crypto without touch
 | | |
 |---|---|
 | ![Storefront: a merchant's own shop page, products priced in naira, each with a buy button](docs/screenshots/store.jpg) | ![Paid checkout: price, what the buyer paid, the conversion rate and Coingecko's market rate](docs/screenshots/checkout.jpg) |
-| ![New link: price in naira, optional markup, and what the buyer pays in USDC or SOL at Coingecko's rate](docs/screenshots/new-link.jpg) | ![Payments with Checkout Assist: totals, Coingecko's 90-day naira price of USDC, and the AI assistant answering from the store's own sales](docs/screenshots/payments.jpg) |
+| ![New link: price in naira, optional markup, and what the buyer pays in USDC, USDT or SOL at Coingecko's rate](docs/screenshots/new-link.jpg) | ![Payments with Checkout Assist: totals, Coingecko's 90-day naira price of USDC, and the AI assistant answering from the store's own sales](docs/screenshots/payments.jpg) |
 
 ## How Coingecko API is used
 
@@ -107,7 +107,7 @@ npm run dev
 | `CRON_SECRET` | Optional; protects `/api/cron/sweep`, the safety net for missed partner webhooks |
 | `MAX_SPREAD_PCT` | Optional; the most the partner's rate may be below Coingecko's, default 3 |
 
-Open [localhost:3000](http://localhost:3000), create an account with an email and password, add a link, and open it as a buyer. Making a payment address needs the conversion partner's business keys (`PARTNER_*` above); without them the checkout page says the partner isn't set up. To try a full payment without keys, use the live demo.
+Open [localhost:3000](http://localhost:3000), create an account with an email and password, add a link, and open it as a buyer. Making a payment address needs the conversion partner's business keys (`PARTNER_*` above); without them the checkout page says "Our conversion partner couldn't make an address right now". To try a full payment without keys, use the live demo.
 
 ### Deploy
 
