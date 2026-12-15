@@ -38,9 +38,8 @@ Checkout lets merchants who aren't crypto savvy get paid in crypto without touch
 
 | | |
 |---|---|
-| ![Storefront: products priced in naira, each with a buy button](docs/screenshots/store.jpg) | ![Checkout: coin picker, live partner deposit address, Solana Pay QR code and countdown](docs/screenshots/checkout.jpg) |
-| ![New link: price, markup, and what the buyer pays in each coin at Coingecko's rate](docs/screenshots/new-link.jpg) | ![Payments: totals, payout status and Coingecko's 90-day naira price of USDC](docs/screenshots/payments.jpg) |
-| ![Merchant sign-in: one-click demo account for judges, then email and password](docs/screenshots/sign-in.jpg) | ![Developer docs for the checkout API and webhooks](docs/screenshots/developers.jpg) |
+| ![Storefront: a merchant's own shop page, products priced in naira, each with a buy button](docs/screenshots/store.jpg) | ![Paid checkout: price, what the buyer paid, the conversion rate and Coingecko's market rate](docs/screenshots/checkout.jpg) |
+| ![New link: price in naira, optional markup, and what the buyer pays in USDC or SOL at Coingecko's rate](docs/screenshots/new-link.jpg) | ![Payments with Checkout Assist: totals, Coingecko's 90-day naira price of USDC, and the AI assistant answering from the store's own sales](docs/screenshots/payments.jpg) |
 
 ## How Coingecko API is used
 
@@ -52,7 +51,7 @@ Coingecko is the market reference for every payment ([src/lib/coingecko.ts](src/
 | `/coins/markets?vs_currency=usd&ids=…` | Coin logos in the picker |
 | `/coins/usd-coin/market_chart?vs_currency=ngn&days=90` | The naira price of USDC over 90 days, drawn on the merchant's payments page with each USDC and USDT payment's conversion rate marked against it |
 
-Every receipt shows the conversion rate next to Coingecko's rate at that moment, every payment row shows how far it was from market, and every page ends with "Data by Coingecko API".
+Every receipt shows the conversion rate next to Coingecko's rate at that moment, every payment row shows how far it was from market, and every page shows "Data by Coingecko API".
 
 ## How Solana is used
 
@@ -82,7 +81,7 @@ Buyer sends coins on Solana ──► status checks (partner transfer + the chai
 Needs Node 20 or newer.
 
 ```bash
-git clone <this repo> && cd naira-checkout
+git clone https://github.com/plaiterhq-dev/naira-checkout.git && cd naira-checkout
 npm install
 cp .env.example .env   # then fill in the keys
 npm run dev
@@ -108,7 +107,7 @@ npm run dev
 | `CRON_SECRET` | Optional; protects `/api/cron/sweep`, the safety net for missed partner webhooks |
 | `MAX_SPREAD_PCT` | Optional; the most the partner's rate may be below Coingecko's, default 3 |
 
-Open [localhost:3000](http://localhost:3000), create an account with an email and password, add a link, and open it as a buyer.
+Open [localhost:3000](http://localhost:3000), create an account with an email and password, add a link, and open it as a buyer. Making a payment address needs the conversion partner's business keys (`PARTNER_*` above); without them the checkout page says the partner isn't set up. To try a full payment without keys, use the live demo.
 
 ### Deploy
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Dot, TopBar } from "@/components/ui";
+import { Attribution, Dot, TopBar } from "@/components/ui";
 import { HELP_ARTICLES } from "@/lib/help-articles";
 
 export const metadata: Metadata = { title: "Help paying" };
@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Help paying" };
 export default function HelpPage() {
   return (
     <div className="min-h-screen flex flex-col">
-      <TopBar>
+      <TopBar right={<Attribution />}>
         <span>Help</span>
         <Dot />
         <span className="text-muted">Paying with crypto on Checkout</span>
