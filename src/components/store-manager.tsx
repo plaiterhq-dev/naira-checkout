@@ -272,7 +272,7 @@ export function StoreManager() {
               <div
                 key={p.id}
                 style={{ "--i": i } as React.CSSProperties}
-                className={`lift rounded-2xl border border-line bg-side overflow-hidden flex flex-col ${removing.has(p.id) ? "opacity-50" : ""}`}
+                className={`lift shadow-none! rounded-2xl border border-line bg-side overflow-hidden flex flex-col ${removing.has(p.id) ? "opacity-50" : ""}`}
               >
                 <ProductImage id={p.id} url={p.imageUrl} />
                 <div className="p-5 flex-1 flex flex-col gap-3">

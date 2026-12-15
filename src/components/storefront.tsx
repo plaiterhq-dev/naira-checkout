@@ -48,7 +48,7 @@ export function ProductCard({ m, p, i = 0 }: { m: Merchant; p: Product; i?: numb
   const total = storePrice(p, m);
   const href = `/s/${m.handle}/p/${p.id}`;
   return (
-    <article style={{ "--i": i } as React.CSSProperties} className="lift rounded-2xl border border-line bg-side overflow-hidden flex flex-col">
+    <article style={{ "--i": i } as React.CSSProperties} className="lift shadow-none! rounded-2xl border border-line bg-side overflow-hidden flex flex-col">
       <Link href={href} className="block" tabIndex={-1} aria-hidden>
         <ProductImage id={p.id} url={p.imageUrl} alt={p.title} />
       </Link>
