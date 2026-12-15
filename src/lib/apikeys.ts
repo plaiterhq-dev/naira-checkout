@@ -3,8 +3,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { newId, one, q } from "./db";
 import { getMerchant, type Merchant } from "./session";
 
-/** Keys say whether money is real: sk_test_ against Busha's sandbox, sk_live_ against production. */
-export const keyMode = () => ((process.env.BUSHA_BASE_URL || "https://api.sandbox.busha.so").includes("sandbox") ? "test" : "live");
+/** Keys say whether money is real: sk_test_ against the partner's sandbox, sk_live_ against production. */
+export const keyMode = () => {
+  const url = process.env.PARTNER_BASE_URL;
+  return !url || url.includes("sandbox") ? "test" : "live";
+};
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 

@@ -1,6 +1,7 @@
+/** Merchant webhooks: register endpoints, refuse private addresses, sign events and deliver them with retries. */
+import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { newId, one, q } from "./db";

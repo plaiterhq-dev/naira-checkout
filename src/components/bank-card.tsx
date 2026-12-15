@@ -1,5 +1,6 @@
 "use client";
 
+/** Bank account card: the merchant picks a bank, checks the account name and saves where their naira is paid. */
 import { useEffect, useState } from "react";
 import { useMerchant } from "./merchant";
 import { Busy, button, Card, field, Thiing } from "./ui";
@@ -15,7 +16,7 @@ const send = (url: string, body: unknown) =>
 export function BankCard() {
   const { merchant, setMerchant } = useMerchant();
   const demo = Boolean(merchant?.demo);
-  const [editing, setEditing] = useState(!merchant?.busha_recipient_id && !demo);
+  const [editing, setEditing] = useState(!merchant?.partner_recipient_id && !demo);
   const [banks, setBanks] = useState<Bank[] | null>(null);
   const [bankCode, setBankCode] = useState("");
   const [acct, setAcct] = useState("");
@@ -66,15 +67,15 @@ export function BankCard() {
     <div id="bank">
       <Card title="Bank account" info="Customers pay in crypto; it's converted to naira and sent here.">
         <div className="p-6 space-y-5">
-          {demo && !merchant?.busha_recipient_id ? (
+          {demo && !merchant?.partner_recipient_id ? (
             <div className="flex items-center gap-4">
               <Thiing name="bank" size={56} />
               <div className="space-y-1">
                 <div className="text-[15px]">This is the demo store, so no bank account is linked.</div>
-                <p className="text-[13px] text-faint">Naira from its payments is held in Busha and isn’t sent to a bank. Bank details can’t be added in the demo account.</p>
+                <p className="text-[13px] text-faint">Naira from its payments is held by our conversion partner and isn’t sent to a bank. Bank details can’t be added in the demo account.</p>
               </div>
             </div>
-          ) : !editing && merchant?.busha_recipient_id ? (
+          ) : !editing && merchant?.partner_recipient_id ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="text-[15px]">{merchant.bank_account_name}</div>
@@ -143,7 +144,7 @@ export function BankCard() {
                     {busy ? <Busy>Checking…</Busy> : "Check account"}
                   </button>
                 )}
-                {merchant?.busha_recipient_id && (
+                {merchant?.partner_recipient_id && (
                   <button className={button.ghost} onClick={() => setEditing(false)}>
                     Cancel
                   </button>

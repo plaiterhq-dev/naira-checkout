@@ -35,5 +35,5 @@ export async function GET() {
     };
   });
   const history = await getPriceHistory("USDC", "NGN", 90).catch(() => []);
-  return Response.json({ payments, history, bank: Boolean(me.busha_recipient_id) });
+  return Response.json({ payments, history, bank: Boolean(me.partner_recipient_id) });
 }

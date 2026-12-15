@@ -26,7 +26,7 @@ export type Merchant = {
   tagline: string | null;
   currency: CurrencyCode;
   markup_pct: number;
-  busha_recipient_id: string | null;
+  partner_recipient_id: string | null;
   bank_code: string | null;
   bank_name: string | null;
   bank_account_name: string | null;
@@ -199,10 +199,6 @@ async function readSession(): Promise<{ id: string; demo: boolean } | null> {
   return { id, demo: mode === "d" };
 }
 
-export async function sessionMerchantId(): Promise<string | null> {
-  return (await readSession())?.id ?? null;
-}
-
 export function toMerchant(row: Record<string, unknown>, demo = false): Merchant {
   const s = (k: string) => (row[k] as string) ?? null;
   return {
@@ -213,7 +209,7 @@ export function toMerchant(row: Record<string, unknown>, demo = false): Merchant
     tagline: s("tagline"),
     currency: isCurrency(row.currency) ? row.currency : "NGN",
     markup_pct: Number(row.markup_pct ?? 0),
-    busha_recipient_id: s("busha_recipient_id"),
+    partner_recipient_id: s("partner_recipient_id"),
     bank_code: s("bank_code"),
     bank_name: s("bank_name"),
     bank_account_name: s("bank_account_name"),

@@ -1,5 +1,6 @@
 "use client";
 
+/** The signed-in merchant in React context, plus the sign-in, sign-up, demo and set-password cards and sign-out. */
 import { createContext, use, useCallback, useEffect, useState } from "react";
 import type { CurrencyCode } from "@/lib/currencies";
 import { Busy, button, field, Thiing } from "./ui";
@@ -12,7 +13,7 @@ export type MerchantView = {
   tagline: string | null;
   currency: CurrencyCode;
   markup_pct: number;
-  busha_recipient_id: string | null;
+  partner_recipient_id: string | null;
   bank_name: string | null;
   bank_account_name: string | null;
   bank_account_last4: string | null;

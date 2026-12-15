@@ -1,3 +1,4 @@
+/** Root layout: fonts, global styles and the default page title and description. */
 import type { Metadata } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";

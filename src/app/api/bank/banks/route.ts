@@ -1,6 +1,6 @@
-import { listBanks } from "@/lib/busha";
+import { listBanks } from "@/lib/partner";
 
-/** Nigerian banks Busha can pay out to. */
+/** Nigerian banks the partner can pay out to. */
 export async function GET() {
   try {
     const banks = await listBanks();

@@ -1,3 +1,4 @@
+/** GET lists the signed-in merchant's webhook endpoints (secrets hidden in the demo account); POST adds one (not in the demo account). */
 import { currentMerchant } from "@/lib/session";
 import { createEndpoint, listEndpoints, readWebhookUrl } from "@/lib/webhooks";
 

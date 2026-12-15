@@ -1,9 +1,9 @@
-import { BushaError } from "@/lib/busha";
+import { PartnerError } from "@/lib/partner";
 import { isAsset } from "@/lib/currencies";
 import { CheckoutError, getCheckout, publicDeposit, startDeposit } from "@/lib/gateway";
 import { getMerchant, isDemoCheckout } from "@/lib/session";
 
-/** The buyer picked a coin: get a temporary deposit address for it from Busha, checked against Coingecko. */
+/** The buyer picked a coin: get a temporary deposit address for it from the partner, checked against Coingecko. */
 export async function POST(req: Request, ctx: RouteContext<"/api/checkouts/[id]/deposit">) {
   const c = await getCheckout((await ctx.params).id);
   if (!c) return Response.json({ error: "This payment link doesn't exist." }, { status: 404 });
@@ -18,7 +18,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/checkouts/[id]/
     return Response.json({ deposit: publicDeposit(d, c, m?.name || m?.handle || "Checkout") });
   } catch (e) {
     if (e instanceof CheckoutError) return Response.json({ error: e.message }, { status: e.status });
-    if (e instanceof BushaError) return Response.json({ error: `The payment service couldn't make an address: ${e.message}` }, { status: 502 });
+    if (e instanceof PartnerError) {
+      // A missing setup is ours to fix, not the buyer's: don't show its details.
+      const why = e.status === 503 ? "" : ` (${e.message})`;
+      return Response.json({ error: `Our conversion partner couldn't make an address right now${why}. Try again shortly.` }, { status: 502 });
+    }
     throw e;
   }
 }

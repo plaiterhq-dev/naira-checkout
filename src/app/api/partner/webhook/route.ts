@@ -1,15 +1,15 @@
-import { getTransfer, verifyBushaSignature } from "@/lib/busha";
+import { getTransfer, verifyPartnerSignature } from "@/lib/partner";
 import { one } from "@/lib/db";
 import { getCheckout, markPayoutFailed, markSettled, refreshCheckout } from "@/lib/gateway";
 
 /**
- * Busha tells us when a buyer's deposit moves and when a bank payout lands. Register this URL in the Busha
- * dashboard and put its secret in BUSHA_WEBHOOK_SECRET. We re-read the state from Busha rather than
+ * The partner tells us when a buyer's deposit moves and when a bank payout lands. Register this URL in the partner's
+ * dashboard and put its secret in PARTNER_WEBHOOK_SECRET. We re-read the state from the partner rather than
  * trusting the body, so a replayed or edited event can't mark anything paid.
  */
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (!verifyBushaSignature(raw, req.headers.get("x-bu-signature"))) return Response.json({ error: "Bad signature" }, { status: 401 });
+  if (!verifyPartnerSignature(raw, req.headers.get("x-bu-signature"))) return Response.json({ error: "Bad signature" }, { status: 401 });
   let body: { event?: string; type?: string; data?: { id?: string } };
   try {
     body = JSON.parse(raw);
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   if (!id) return Response.json({ ok: true });
 
   // A buyer's deposit: bring its checkout up to date.
-  const d = await one<{ checkout_id: string }>("select checkout_id from deposits where busha_id = $1", [id]);
+  const d = await one<{ checkout_id: string }>("select checkout_id from deposits where partner_ref = $1", [id]);
   if (d) {
     const c = await getCheckout(d.checkout_id);
     if (c) await refreshCheckout(c);
@@ -28,12 +28,12 @@ export async function POST(req: Request) {
   }
 
   // A payout to a merchant's bank. A payout whose creation timed out has no transfer id yet: match it by
-  // the reference we gave Busha (the payout id) and record the transfer id.
+  // the reference we gave the partner (the payout id) and record the transfer id.
   const t = await getTransfer(id).catch(() => null);
-  let p = await one<{ id: string }>("select id from payouts where busha_transfer_id = $1", [id]);
+  let p = await one<{ id: string }>("select id from payouts where partner_transfer_id = $1", [id]);
   if (!p && t?.reference) {
     p = await one<{ id: string }>(
-      "update payouts set busha_transfer_id = $2, status = 'processing', updated_at = now() where id = $1 and busha_transfer_id is null returning id",
+      "update payouts set partner_transfer_id = $2, status = 'processing', updated_at = now() where id = $1 and partner_transfer_id is null returning id",
       [t.reference, id],
     );
   }

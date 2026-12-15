@@ -1,7 +1,6 @@
 import { payableAmount } from "@/lib/currencies";
 import { PublicKey } from "@solana/web3.js";
-import { getCheckout, getDeposit } from "@/lib/gateway";
-import { buildWalletTx } from "@/lib/gateway";
+import { buildWalletTx, getCheckout, getDeposit } from "@/lib/gateway";
 
 /** Pay from a browser wallet: a transfer of exactly the deposit amount to the deposit address. */
 export async function POST(req: Request, ctx: RouteContext<"/api/checkouts/[id]/pay">) {
@@ -19,6 +18,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/checkouts/[id]/
   } catch {
     return Response.json({ error: "Connect a Solana wallet first." }, { status: 400 });
   }
-  const { tx, lastValidBlockHeight } = await buildWalletTx(d, String(b.payer));
-  return Response.json({ tx: Buffer.from(tx.serialize()).toString("base64"), lastValidBlockHeight, amount: payableAmount(d.amount, d.asset) });
+  try {
+    const { tx, lastValidBlockHeight } = await buildWalletTx(d, String(b.payer));
+    return Response.json({ tx: Buffer.from(tx.serialize()).toString("base64"), lastValidBlockHeight, amount: payableAmount(d.amount, d.asset) });
+  } catch {
+    return Response.json({ error: "Couldn't reach Solana to build the payment. Try again, or scan the QR code instead." }, { status: 502 });
+  }
 }

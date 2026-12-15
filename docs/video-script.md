@@ -5,10 +5,10 @@ The script of the demo video, about 2:54 long, under the 3-minute limit. It was 
 The thread through the whole video: **a Nigerian merchant who has never touched crypto gets paid in it anyway.** Checkout is introduced from the start as an AI-powered crypto payment gateway (a storefront and an API that take payments at scale), with payment links as the one-off option.
 
 Notes for re-recording:
-- The site runs on Busha production and Solana mainnet. Picking a coin on a checkout asks Busha for a real deposit address, so the buyer scene creates one (nobody pays it; it expires after an hour).
+- The site runs on the conversion partner's production API and Solana mainnet. Picking a coin on a checkout asks the partner for a real deposit address, so the buyer scene creates one (nobody pays it; it expires after an hour).
 - The paid and receipt scenes use a real payment made earlier, in USDT, which is why the coin differs from the buyer scene.
 - New sign-ups are paused on the live site, so the sign-up scene is recorded on a local copy of the app (`BASE=http://localhost:3100 node record.mjs signup`), where sign-up is open. It uses the same email as the bank and link scenes, which sign in to that account on the live site. The demo account can't add a bank, and the video doesn't type an account number.
-- Keep new links at ₦3,500 or more: Busha won't take a deposit under 2 USDC at its own rate.
+- Keep new links at ₦3,500 or more: the partner won't take a deposit under 2 USDC at its own rate.
 - Scene 12 asks Checkout Assist one real question in the demo account, which is one AI call (about a cent). It needs `ANTHROPIC_API_KEY` set in Vercel. The answer takes a few seconds: most of that wait is cut in the edit.
 
 ---
@@ -71,7 +71,7 @@ Notes for re-recording:
 
 ## 8. The buyer pays · 1:25 to 1:51
 
-**Screen:** The store, signed out: Buy on the Zobo drink opens a fresh checkout. USDC is picked, which asks Busha for a live address: the exact amount, the address, the QR code and the countdown. Then the rate against Coingecko's. Under the checkout, a link to the step-by-step guide for first-time crypto buyers.
+**Screen:** The store, signed out: Buy on the Zobo drink opens a fresh checkout. USDC is picked, which asks the partner for a live address: the exact amount, the address, the QR code and the countdown. Then the rate against Coingecko's. Under the checkout, a link to the step-by-step guide for first-time crypto buyers.
 
 > Now a buyer shops her storefront, from anywhere. They pick a coin: USDC, USDT or SOL.
 >

@@ -188,7 +188,7 @@ export function SignedIn({
   }, [gate, setGate]);
   if (loading) return <CardSkeleton />;
   if (!merchant) return <SignInCard note={note} />;
-  const needsBank = bankBanner && !merchant.demo && !merchant.busha_recipient_id;
+  const needsBank = bankBanner && !merchant.demo && !merchant.partner_recipient_id;
   return (
     <>
       <SetPasswordCard />

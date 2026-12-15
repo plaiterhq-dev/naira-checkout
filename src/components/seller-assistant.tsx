@@ -1,5 +1,6 @@
 "use client";
 
+/** Checkout Assist: the merchant's chat helper on dashboard pages, answering from their own sales and Checkout's guides. */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Busy, field } from "./ui";

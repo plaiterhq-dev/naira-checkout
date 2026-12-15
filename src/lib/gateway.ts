@@ -15,7 +15,7 @@ import {
   createTransferCheckedInstruction,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
-import { createDepositAddress, getTransfer, payoutToBank } from "./busha";
+import { createDepositAddress, getTransfer, payoutToBank } from "./partner";
 import { getAssetPrices } from "./coingecko";
 import { ASSET_CODES, ASSETS, PEG_BAND, isAsset, isCurrency, payableAmount, payableText, type AssetCode, type CurrencyCode } from "./currencies";
 import { newId, one, q } from "./db";
@@ -25,18 +25,18 @@ import { notify } from "./webhooks";
 
 /**
  * The gateway core. A checkout asks for a price in the merchant's currency. The buyer picks USDC, USDT
- * or SOL and gets a temporary Solana deposit address from Busha, with a countdown. Busha converts the
+ * or SOL and gets a temporary Solana deposit address from the partner, with a countdown. The partner converts the
  * deposit to naira; we pay the merchant's bank. Coingecko is the referee: it converts foreign prices to
- * naira, pauses stablecoins off their peg, and refuses a Busha rate that's too far from the market.
+ * naira, pauses stablecoins off their peg, and refuses a partner rate that's too far from the market.
  */
 
-/** Most a Busha rate may fall below Coingecko's market rate before we refuse it, in percent. */
+/** The most the partner's rate may fall below Coingecko's market rate before we refuse it, in percent. */
 // A typo in the setting must not switch the check off (NaN compares false), so anything unusable means 3.
 const spreadSetting = Number(process.env.MAX_SPREAD_PCT);
 export const MAX_SPREAD_PCT = Number.isFinite(spreadSetting) && spreadSetting > 0 && spreadSetting <= 50 ? spreadSetting : 3;
 export const MEMO_PROGRAM = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
-/** Coins Busha takes on Solana but can't sell for naira (is_ramp_sell_supported false in its currency list). */
-const NO_NAIRA = new Set<string>((process.env.BUSHA_NO_NAIRA ?? "").split(",").filter(Boolean));
+/** Coins the partner takes on Solana but can't sell for naira (is_ramp_sell_supported false in its currency list). */
+const NO_NAIRA = new Set<string>((process.env.PARTNER_NO_NAIRA ?? "").split(",").filter(Boolean));
 
 export const MEMO_PREFIX = "checkout:v3 ";
 export const MINTS: Record<Exclude<AssetCode, "SOL">, string> = { USDC: USDC_MINT, USDT: USDT_MINT };
@@ -55,7 +55,7 @@ export type Checkout = {
   amountNgn: number | null; // naira the merchant receives, fixed when a deposit is made
   asset: AssetCode | null;
   paidAmount: number | null; // coins paid
-  rateNgn: number | null; // Busha's naira per coin
+  rateNgn: number | null; // the partner's naira per coin
   marketRateNgn: number | null; // Coingecko's naira per coin at the same moment
   signature: string | null;
   payer: string | null;
@@ -69,7 +69,7 @@ export type Checkout = {
   settledAt: string | null;
 };
 
-/** Busha's transfer status for the deposit, plus "rejected" when we refused Busha's rate and "expired" when the address ran out unused. */
+/** The partner's transfer status for the deposit, plus "rejected" when we refused the partner's rate and "expired" when the address ran out unused. */
 export type DepositStatus =
   | "pending"
   | "processing"
@@ -81,14 +81,14 @@ export type DepositStatus =
   | "expired"
   | "rejected";
 
-/** Busha statuses that mean the coins arrived and are being converted, and the ones that mean the naira is in. */
+/** Partner statuses that mean the coins arrived and are being converted, and the ones that mean the naira is in. */
 const ARRIVED = new Set(["processing", "funds_received"]);
 const CONVERTED = new Set(["funds_converted", "completed"]);
 
 export type Deposit = {
   id: string;
   checkoutId: string;
-  bushaId: string;
+  partnerRef: string;
   asset: AssetCode;
   network: string;
   address: string;
@@ -139,7 +139,7 @@ export function toDeposit(r: Record<string, unknown>): Deposit {
   return {
     id: String(r.id),
     checkoutId: String(r.checkout_id),
-    bushaId: String(r.busha_id),
+    partnerRef: String(r.partner_ref),
     asset: r.asset as AssetCode,
     network: String(r.network),
     address: String(r.address),
@@ -211,7 +211,7 @@ export async function getDeposit(id: string) {
 const total = (c: Checkout) => c.amount * (1 + c.markupPct / 100);
 
 export type CoinOption = {
-  amount: number; // Coingecko estimate of coins to pay; Busha's exact amount comes with the address
+  amount: number; // Coingecko estimate of coins to pay; the partner's exact amount comes with the address
   marketRateNgn: number; // Coingecko: naira per coin
   usd: number; // Coingecko: dollars per coin
   enabled: boolean;
@@ -271,7 +271,7 @@ export class CheckoutError extends Error {
 
 /**
  * Gives the buyer a deposit address for the coin they picked. Reuses the open one for that coin; otherwise
- * asks Busha for a new one (a quote, then a transfer), then checks Busha's rate against Coingecko before showing it.
+ * asks the partner for a new one (a quote, then a transfer), then checks the partner's rate against Coingecko before showing it.
  */
 export async function startDeposit(c: Checkout, asset: AssetCode): Promise<Deposit> {
   if (c.status !== "open") throw new CheckoutError("This checkout is already paid or closed.", 409);
@@ -286,21 +286,21 @@ export async function startDeposit(c: Checkout, asset: AssetCode): Promise<Depos
   if (!coin.enabled) throw new CheckoutError(coin.reason ?? `${asset} is paused.`, 409);
   const id = newId("dep", 10);
   const t = await createDepositAddress({ asset, targetNgn: m.amountNgn, reference: id });
-  if (!t.address || !t.expiresAt) throw new CheckoutError("Busha didn't return a deposit address. Try again.", 502);
+  if (!t.address || !t.expiresAt) throw new CheckoutError("Our conversion partner didn't return a deposit address. Try again.", 502);
   const rateNgn = t.targetAmount / t.sourceAmount;
   if (!Number.isFinite(rateNgn) || rateNgn <= 0 || !(t.sourceAmount > 0)) {
-    throw new CheckoutError("Busha didn't return a usable amount for this coin. Try again.", 502);
+    throw new CheckoutError("Our conversion partner didn't return a usable amount for this coin. Try again.", 502);
   }
   const spread = ((coin.marketRateNgn - rateNgn) / coin.marketRateNgn) * 100;
   const status: DepositStatus = spread > MAX_SPREAD_PCT ? "rejected" : "pending";
   const row = await one(
-    `insert into deposits (id, checkout_id, busha_id, asset, network, address, amount, amount_ngn, rate_ngn, market_rate_ngn, status, expires_at)
+    `insert into deposits (id, checkout_id, partner_ref, asset, network, address, amount, amount_ngn, rate_ngn, market_rate_ngn, status, expires_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`,
     [id, c.id, t.transferId, asset, t.network, t.address, t.sourceAmount, t.targetAmount, rateNgn, coin.marketRateNgn, status, t.expiresAt],
   );
   if (status === "rejected") {
     throw new CheckoutError(
-      `Busha's ${asset} rate is ${spread.toFixed(1)}% below Coingecko's market rate (our limit is ${MAX_SPREAD_PCT}%). Try another coin or try again shortly.`,
+      `Our partner's ${asset} rate is ${spread.toFixed(1)}% below Coingecko's market rate (our limit is ${MAX_SPREAD_PCT}%). Try another coin or try again shortly.`,
       409,
     );
   }
@@ -357,8 +357,8 @@ async function markPaid(c: Checkout, d: Deposit, signature: string | null, payer
 }
 
 /**
- * Brings a checkout up to date: asks Busha about its open deposits and watches their addresses on Solana.
- * The checkout is paid once Busha has converted the coins to naira; seeing them arrive onchain, or Busha
+ * Brings a checkout up to date: asks the partner about its open deposits and watches their addresses on Solana.
+ * The checkout is paid once the partner has converted the coins to naira; seeing them arrive onchain, or the partner
  * reporting funds received, shows the buyer progress sooner.
  */
 /** The promise's result, or null if it fails or takes longer than ms. */
@@ -385,7 +385,7 @@ export async function refreshCheckout(c: Checkout): Promise<{ checkout: Checkout
   );
   let current = c;
   for (const d of rows.map(toDeposit)) {
-    // Busha and Solana are asked at the same time. Solana is only a hint for the buyer ("we see your payment")
+    // The partner and Solana are asked at the same time. Solana is only a hint for the buyer ("we see your payment")
     // and the receipt's proof, so it's asked at most every 15 seconds per address, and the response waits for it
     // at most 1.5 seconds: a slower answer is saved after the response, for the next poll.
     let seen = d.seenSignature ? { signature: d.seenSignature, payer: d.seenPayer } : null;
@@ -393,7 +393,7 @@ export async function refreshCheckout(c: Checkout): Promise<{ checkout: Checkout
     // A Solana error rejects, and withinMs turns it into null: "didn't answer", never "nothing found".
     const solana = askSolana ? seenOnSolana(d).then((r) => ({ r })) : null;
     const [t, quick] = await Promise.all([
-      getTransfer(d.bushaId).catch(() => null),
+      getTransfer(d.partnerRef).catch(() => null),
       solana ? withinMs(solana, 1500) : Promise.resolve(null),
     ]);
     // Did Solana answer in time? (quick is null on a timeout, { r: null } when it answered "nothing yet".)
@@ -420,7 +420,7 @@ export async function refreshCheckout(c: Checkout): Promise<{ checkout: Checkout
       });
     }
     let status = (t?.status as DepositStatus | undefined) ?? d.status;
-    // An address that ran out with nothing sent to it is finished, whatever Busha still says.
+    // An address that ran out with nothing sent to it is finished, whatever the partner still says.
     // Only on a poll that actually looked on Solana, so a skipped check never hides coins that did arrive.
     if (status === "pending" && !seen && solanaAnswered && new Date(d.expiresAt).getTime() < Date.now()) status = "expired";
     await q(
@@ -438,14 +438,14 @@ export async function refreshCheckout(c: Checkout): Promise<{ checkout: Checkout
 }
 
 /**
- * Sends the merchant's naira to their bank through Busha, at most once per checkout. Waits as "awaiting_bank"
+ * Sends the merchant's naira to their bank through the partner, at most once per checkout. Waits as "awaiting_bank"
  * if they haven't added a bank account yet. A payout row is claimed atomically (insert, or awaiting_bank ->
- * processing) before Busha is called, so concurrent callers can't pay twice.
+ * processing) before the partner is called, so concurrent callers can't pay twice.
  */
 export async function startPayout(c: Checkout) {
   if ((c.status !== "paid" && c.status !== "settled") || !c.amountNgn) return;
   const m = await getMerchant(c.merchant);
-  if (!m?.busha_recipient_id) {
+  if (!m?.partner_recipient_id) {
     await q(
       "insert into payouts (id, merchant, checkout_id, amount_ngn, status) values ($1,$2,$3,$4,'awaiting_bank') on conflict (checkout_id) do nothing",
       [newId("pay", 10), c.merchant, c.id, c.amountNgn],
@@ -463,14 +463,14 @@ export async function startPayout(c: Checkout) {
     ));
   if (!claimed) return;
   try {
-    // The payout id is Busha's reference, so a retry with the same id can be matched to an earlier attempt.
-    const t = await payoutToBank({ recipientId: m.busha_recipient_id, amountNgn: c.amountNgn, reference: claimed.id });
-    await q("update payouts set busha_transfer_id = $2, detail = $3, updated_at = now() where id = $1", [claimed.id, t.id, JSON.stringify(t)]);
+    // The payout id is the partner's reference, so a retry with the same id can be matched to an earlier attempt.
+    const t = await payoutToBank({ recipientId: m.partner_recipient_id, amountNgn: c.amountNgn, reference: claimed.id });
+    await q("update payouts set partner_transfer_id = $2, detail = $3, updated_at = now() where id = $1", [claimed.id, t.id, JSON.stringify(t)]);
   } catch (e) {
-    // A refusal from Busha means nothing was sent. A timeout or network error might have been sent: mark it for checking by hand.
-    const refused = e instanceof Error && e.name === "BushaError" && (e as Error & { status: number }).status < 500;
-    // Only if Busha's webhook hasn't already matched this payout to its transfer in the meantime.
-    await q("update payouts set status = $2, detail = $3, updated_at = now() where id = $1 and busha_transfer_id is null", [
+    // A refusal from the partner means nothing was sent. A timeout or network error might have been sent: mark it for checking by hand.
+    const refused = e instanceof Error && e.name === "PartnerError" && (e as Error & { status: number }).status < 500;
+    // Only if the partner's webhook hasn't already matched this payout to its transfer in the meantime.
+    await q("update payouts set status = $2, detail = $3, updated_at = now() where id = $1 and partner_transfer_id is null", [
       claimed.id,
       refused ? "failed" : "check",
       JSON.stringify({ error: (e as Error).message }),
@@ -478,17 +478,17 @@ export async function startPayout(c: Checkout) {
   }
 }
 
-/** Busha says a payout transfer failed or was cancelled. */
+/** The partner says a payout transfer failed or was cancelled. */
 export async function markPayoutFailed(transferId: string, status: string) {
-  await q("update payouts set status = 'failed', detail = $2, updated_at = now() where busha_transfer_id = $1 and status <> 'delivered'", [
+  await q("update payouts set status = 'failed', detail = $2, updated_at = now() where partner_transfer_id = $1 and status <> 'delivered'", [
     transferId,
-    JSON.stringify({ busha_status: status }),
+    JSON.stringify({ partner_status: status }),
   ]);
 }
 
 export async function markSettled(transferId: string) {
   const p = await one<{ checkout_id: string }>(
-    "update payouts set status = 'delivered', updated_at = now() where busha_transfer_id = $1 and status <> 'delivered' returning checkout_id",
+    "update payouts set status = 'delivered', updated_at = now() where partner_transfer_id = $1 and status <> 'delivered' returning checkout_id",
     [transferId],
   );
   if (!p) return;

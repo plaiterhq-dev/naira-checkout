@@ -1,5 +1,6 @@
 "use client";
 
+/** Developer settings: create and revoke API keys; add, test and remove webhook endpoints. */
 import { useEffect, useState } from "react";
 import { Busy, button, Card, field, IconCheck, RowsSkeleton, Spinner, Thiing } from "./ui";
 import { useFlash } from "@/lib/use-flash";
@@ -123,7 +124,7 @@ export function DevConsole() {
         <div className="p-6 space-y-5">
           <p className="text-[14px] text-faint">
             {mode === "test"
-              ? "This server uses Busha’s sandbox, so keys start sk_test_ and no real money moves."
+              ? "This server uses the conversion partner’s sandbox, so keys start sk_test_ and no real money moves."
               : "This server is live. Keys start sk_live_ and move real money."}
           </p>
           {fresh && (

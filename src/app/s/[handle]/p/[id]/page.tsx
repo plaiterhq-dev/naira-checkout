@@ -1,3 +1,4 @@
+/** Public product page in a merchant's store: photo, price, buy button and more from the same store. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";

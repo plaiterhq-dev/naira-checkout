@@ -1,3 +1,4 @@
+/** Store products: create, edit, archive and list them, check their fields, and serve uploaded photos. */
 import "server-only";
 import { createHash } from "node:crypto";
 import { isCurrency, type CurrencyCode } from "./currencies";

@@ -1,5 +1,6 @@
 "use client";
 
+/** The buyer's checkout: pick a coin, then pay a deposit address by QR or from a connected Solana wallet, and watch it confirm. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocalPrice } from "./local-price";
 import QRCode from "qrcode";
@@ -170,7 +171,7 @@ export function PayCheckout({ id }: { id: string }) {
   const sym = CURRENCIES[c.currency].symbol;
   const d = data.deposit && !paid && data.deposit.status !== "rejected" ? data.deposit : null;
   const left = d ? Math.max(0, Math.floor((new Date(d.expires_at).getTime() - now) / 1000)) : 0;
-  // Once Busha has the coins, the address's countdown no longer matters: keep showing progress.
+  // Once the partner has the coins, the address's countdown no longer matters: keep showing progress.
   const arrived = Boolean(d && (d.status === "processing" || d.status === "funds_received"));
   const live = Boolean(d && ((d.status === "pending" && left > 0) || arrived || d.seen_signature));
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
@@ -236,7 +237,7 @@ export function PayCheckout({ id }: { id: string }) {
                 {ASSET_CODES.map((a) => {
                   const x = data.market!.coins[a];
                   const on = d?.asset === a;
-                  // The picked coin shows the exact amount Busha quoted; the others an estimate at Coingecko's rate.
+                  // The picked coin shows the exact amount the partner quoted; the others an estimate at Coingecko's rate.
                   const exact = on && live ? d : null;
                   return (
                     <button
@@ -274,7 +275,7 @@ export function PayCheckout({ id }: { id: string }) {
                         {!x.enabled
                           ? a === "SOL" ? "Not available yet" : "Paused: off its $1 peg"
                           : exact
-                            ? `At ₦${n(exact.rate_ngn, a === "SOL" ? 0 : 2)}, Busha's rate`
+                            ? `At ₦${n(exact.rate_ngn, a === "SOL" ? 0 : 2)}, our partner's rate`
                             : `Estimate at ₦${n(x.marketRateNgn, a === "SOL" ? 0 : 2)}, Coingecko`}
                       </div>
                     </button>

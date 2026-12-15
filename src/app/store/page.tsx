@@ -1,3 +1,4 @@
+/** Store page: the signed-in merchant sets up their storefront, products and bank account. */
 import { SellerShell, SignedIn } from "@/components/seller-shell";
 import { StoreManager } from "@/components/store-manager";
 import { Dot, TopBar } from "@/components/ui";

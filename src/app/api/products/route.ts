@@ -1,3 +1,4 @@
+/** GET lists the signed-in merchant's products; POST adds one (not in the demo account). */
 import { createProduct, listProducts, readProductInput } from "@/lib/products";
 import { currentMerchant } from "@/lib/session";
 

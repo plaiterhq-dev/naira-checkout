@@ -1,4 +1,4 @@
-import { resolveBankAccount } from "@/lib/busha";
+import { resolveBankAccount } from "@/lib/partner";
 import { currentMerchant } from "@/lib/session";
 
 /** Looks up the name on an account so the merchant can confirm it before saving. */

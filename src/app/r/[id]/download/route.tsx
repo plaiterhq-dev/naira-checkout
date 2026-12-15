@@ -50,7 +50,7 @@ export async function GET(req: Request, ctx: RouteContext<"/r/[id]/download">) {
     ["Receipt", link],
   ];
 
-  const text = [when, c.title, "Checkout Receipt Paid Lagos time Converted to naira by Busha. shown for comparison. Check the transfer on any Solana explorer. Market rate from Coingecko: per", ...figures.flat(), ...rows.flat(), "0123456789.,+-%₦$€£’·AIOabcdefghijklmnopqrstuvwxyz "].join(" ");
+  const text = [when, c.title, "Checkout Receipt Paid Lagos time Converted to naira by our conversion partner. shown for comparison. Check the transfer on any Solana explorer. Market rate from Coingecko: per", ...figures.flat(), ...rows.flat(), "0123456789.,+-%₦$€£’·AIOabcdefghijklmnopqrstuvwxyz "].join(" ");
   const [inter, serif] = await Promise.all([googleFont("Inter", text), googleFont("Instrument+Serif", figures.map((f) => f[2]).join(""))]);
   const fonts = [
     ...(inter ? [{ name: "Inter", data: inter, weight: 400 as const }] : []),
@@ -105,7 +105,7 @@ export async function GET(req: Request, ctx: RouteContext<"/r/[id]/download">) {
         </div>
 
         <div style={{ display: "flex", marginTop: "auto", fontSize: 17, color: "#706d66" }}>
-          Converted to naira by Busha. Coingecko’s market rate is shown for comparison.{c.signature ? " Check the transfer on any Solana explorer." : ""}
+          Converted to naira by our conversion partner. Coingecko’s market rate is shown for comparison.{c.signature ? " Check the transfer on any Solana explorer." : ""}
         </div>
       </div>
     ),

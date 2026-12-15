@@ -9,7 +9,7 @@ export type Receipt = {
   deposit: Deposit;
   merchantName: string | null;
   handle: string | null;
-  /** The shared demo store, which has no bank by design: its naira stays in Busha. */
+  /** The shared demo store, which has no bank by design: its naira stays with the conversion partner. */
   demo: boolean;
   payout: { status: string; amount_ngn: number } | null;
   /** The Solana transfer into the deposit address, read back from the chain. */
@@ -65,7 +65,7 @@ export async function readReceipt(checkoutId: string): Promise<Receipt | null> {
     deposit: d,
     merchantName: m?.name ?? null,
     handle: m?.handle ?? null,
-    demo: !!m && !m.busha_recipient_id && !!demoEmail() && m.email === demoEmail(),
+    demo: !!m && !m.partner_recipient_id && !!demoEmail() && m.email === demoEmail(),
     payout: p ? { status: p.status, amount_ngn: Number(p.amount_ngn) } : null,
     chain,
   };

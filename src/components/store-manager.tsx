@@ -1,5 +1,6 @@
 "use client";
 
+/** Store settings: name, handle, currency and markup, the product list with add, edit and remove, and the bank card. */
 import { useEffect, useState } from "react";
 import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currencies";
 import { LocalPrice } from "./local-price";

@@ -28,7 +28,7 @@ export function formatMoney(n: number, currency: CurrencyCode, decimals = 2) {
 }
 
 /**
- * The amount to send for a deposit: Busha's quote rounded UP to the coin's smallest unit, so a buyer who
+ * The amount to send for a deposit: the partner's quote rounded UP to the coin's smallest unit, so a buyer who
  * sends exactly what's shown never sends less than asked. Used for the screen, the QR code and wallet payments.
  */
 export function payableAmount(n: number, asset: AssetCode) {

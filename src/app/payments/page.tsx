@@ -1,3 +1,4 @@
+/** Payments page: the signed-in merchant's paid checkouts from links, store and API. */
 import type { Metadata } from "next";
 import { PaymentsView } from "@/components/payments-view";
 import { SellerShell, SignedIn } from "@/components/seller-shell";

@@ -1,5 +1,6 @@
 "use client";
 
+/** The merchant's payments list with totals, payout status and each rate set against Coingecko's market rate. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatAsset, formatMoney, shortAmount, type AssetCode, type CurrencyCode } from "@/lib/currencies";
@@ -67,7 +68,7 @@ export function PaymentsView() {
           <div className="rounded-2xl border border-line bg-side p-5 space-y-1">
             <div className="text-[15px]">This is the demo store, so no bank account is linked.</div>
             <p className="text-[13px] text-faint">
-              Payments still confirm on Solana and get a receipt. Their naira is held in Busha and isn’t sent to a bank.
+              Payments still confirm on Solana and get a receipt. Their naira is held by our conversion partner and isn’t sent to a bank.
             </p>
           </div>
         ) : (
@@ -79,7 +80,7 @@ export function PaymentsView() {
           </div>
         ))}
 
-      <Card title="All payments" info="Buyers paid in crypto; Busha converted it to naira for your bank. Rates are compared with Coingecko's market rate.">
+      <Card title="All payments" info="Buyers paid in crypto; our conversion partner turned it into naira for your bank. Rates are compared with Coingecko's market rate.">
         <StatGrid>
           <Stat icon={<IconReceipt />} label="Payments" value={String(payments.length)} />
           <Stat icon={<IconTag />} label="Naira earned" value={n(naira, 0)} sup="₦" />

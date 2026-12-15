@@ -1,10 +1,10 @@
-import { createBankRecipient, resolveBankAccount } from "@/lib/busha";
+import { createBankRecipient, resolveBankAccount } from "@/lib/partner";
 import { q } from "@/lib/db";
 import { startPayout, toCheckout } from "@/lib/gateway";
 import { currentMerchant, getMerchant } from "@/lib/session";
 
 /**
- * Saves the merchant's bank account as a Busha payout recipient, after checking the name on it.
+ * Saves the merchant's bank account as a partner payout recipient, after checking the name on it.
  * Any payments that were waiting for a bank account are paid out straight away.
  */
 export async function POST(req: Request) {
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       email: me.email,
     });
     await q(
-      `update merchants set busha_recipient_id = $2, bank_code = $3, bank_name = $4, bank_account_name = $5, bank_account_last4 = $6 where id = $1`,
+      `update merchants set partner_recipient_id = $2, bank_code = $3, bank_name = $4, bank_account_name = $5, bank_account_last4 = $6 where id = $1`,
       [me.id, r.id, bankCode, resolved.bank_name || bankName, resolved.account_name, acct.slice(-4)],
     );
   } catch (e) {

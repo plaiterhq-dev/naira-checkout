@@ -1,3 +1,4 @@
+/** PATCH edits and DELETE archives one of the signed-in merchant's products. Neither is allowed in the demo account. */
 import { archiveProduct, readProductInput, updateProduct } from "@/lib/products";
 import { currentMerchant } from "@/lib/session";
 

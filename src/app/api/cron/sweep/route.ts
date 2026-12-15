@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   }
   const waiting = await q(
     `select c.* from checkouts c join payouts p on p.checkout_id = c.id join merchants m on m.id = c.merchant
-     where p.status = 'awaiting_bank' and m.busha_recipient_id is not null limit 100`,
+     where p.status = 'awaiting_bank' and m.partner_recipient_id is not null limit 100`,
   );
   // Paid, but the payout never started (the request died between marking it paid and creating the payout).
   const missing = await q(

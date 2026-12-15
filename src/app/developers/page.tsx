@@ -153,9 +153,9 @@ export function verify(rawBody, header, secret) {
 
         <Section title="How payments are checked">
           <P>
-            Each coin choice gets its own deposit address from Busha, our conversion partner, valid for a few minutes. Before showing it we compare
-            Busha’s rate with Coingecko’s market rate and refuse it if the buyer would pay more than 3% over market. Stablecoins that drift off
-            $1 on Coingecko are paused. We watch the address on Solana to show the payment arriving, and mark it paid when Busha confirms it.
+            Each coin choice gets its own deposit address from our conversion partner, valid for a few minutes. Before showing it we compare
+            the partner’s rate with Coingecko’s market rate and refuse it if the buyer would pay more than 3% over market. Stablecoins that drift off
+            $1 on Coingecko are paused. We watch the address on Solana to show the payment arriving, and mark it paid when the partner confirms it.
           </P>
         </Section>
       </main>

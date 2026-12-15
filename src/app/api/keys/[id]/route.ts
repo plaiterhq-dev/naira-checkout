@@ -1,3 +1,4 @@
+/** DELETE: revokes one of the signed-in merchant's API keys. Not allowed in the demo account. */
 import { revokeApiKey } from "@/lib/apikeys";
 import { currentMerchant } from "@/lib/session";
 

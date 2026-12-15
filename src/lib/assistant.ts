@@ -16,16 +16,16 @@ const MODEL = "claude-opus-5-5";
 
 /** How Checkout works for sellers: the assistant's reference for "how do I" questions. */
 const SELLER_GUIDE = `
-Getting paid: buyers pay in USDC, USDT or SOL on Solana. Busha converts the coins to naira and Checkout sends the naira to the merchant's bank account. The merchant never holds crypto or a wallet.
+Getting paid: buyers pay in USDC, USDT or SOL on Solana. Our conversion partner converts the coins to naira and Checkout sends the naira to the merchant's bank account. The merchant never holds crypto or a wallet.
 Bank account: added on the Store page (Bank account card). The name on the account is looked up before it's saved. Payments made before a bank account is added are held ("Held" or "awaiting bank" on the Payments page) and sent as soon as one is added. The demo account has no bank account, so its payments stay held.
 Payment links: made on the New link page with a title and a price in NGN, USD, GBP, EUR or ZAR. "Copy link" copies it to share anywhere. Each link is one payment.
 Markup: optional, up to 25%, added to the buyer's price to cover the conversion fee so the merchant keeps their full price. Set per link, or as a store default on the Store page.
 Storefront: the Store page lists products (title, description, price, photo). The store is public at /s/<store address>; "Open your store" opens it. Buyers abroad see each price in their own currency at Coingecko's live rate. Each product has its own Buy button that opens a checkout.
-Rate protection: Busha's rate is checked against Coingecko's market rate. If it's more than 3% worse, the payment address is refused, so buyers are never overcharged.
+Rate protection: the conversion partner's rate is checked against Coingecko's market rate. If it's more than 3% worse, the payment address is refused, so buyers are never overcharged.
 Payments page: totals, each payment with its status, payout status and the Solana transaction. Paid means the buyer's payment arrived; settled means the naira reached the bank.
 Developers page: API keys (shown once when created) and webhooks. POST /api/v1/checkouts with a secret key creates a checkout for each order on the merchant's own website. Webhooks send a signed checkout.paid event, then checkout.settled when the naira reaches the bank. "Send test event" checks an endpoint.
 Refunds: Solana payments can't be reversed by Checkout. A merchant who needs to refund pays the buyer back directly.
-Fees: the buyer pays a small Solana network fee (usually under one naira). Busha's conversion is in its rate.
+Fees: the buyer pays a small Solana network fee (usually under one naira). The partner's conversion fee is in its rate.
 `.trim();
 
 const SYSTEM = `You are Checkout Assist, the assistant for merchants in the Checkout dashboard. Checkout lets Nigerian merchants who don't use crypto take crypto payments and get naira in their bank.

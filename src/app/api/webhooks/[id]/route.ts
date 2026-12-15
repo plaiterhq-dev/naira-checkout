@@ -1,3 +1,4 @@
+/** DELETE: switches off one of the signed-in merchant's webhook endpoints. Not allowed in the demo account. */
 import { currentMerchant } from "@/lib/session";
 import { disableEndpoint } from "@/lib/webhooks";
 

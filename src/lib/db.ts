@@ -10,6 +10,22 @@ import { io } from "next/cache";
 type Row = Record<string, unknown>;
 type Runner = (text: string, params?: unknown[]) => Promise<Row[]>;
 
+/** Splits the schema into statements on ";", keeping $$-quoted blocks (like the column renames) whole. */
+function statements(sql: string) {
+  const out: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (const part of sql.split(/(\$\$|;)/)) {
+    if (part === "$$") quoted = !quoted;
+    if (part === ";" && !quoted) {
+      if (cur.trim()) out.push(cur.trim());
+      cur = "";
+    } else cur += part;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
 const SCHEMA = `
 create table if not exists merchants (
   id text primary key,
@@ -18,7 +34,7 @@ create table if not exists merchants (
   name text,
   currency text not null default 'NGN',
   markup_pct numeric not null default 0,
-  busha_recipient_id text,
+  partner_recipient_id text,
   bank_code text,
   bank_name text,
   bank_account_name text,
@@ -76,7 +92,7 @@ create index if not exists checkouts_status on checkouts(status);
 create table if not exists deposits (
   id text primary key,
   checkout_id text not null references checkouts(id),
-  busha_id text not null unique,
+  partner_ref text not null unique,
   asset text not null,
   network text not null,
   address text not null,
@@ -130,17 +146,24 @@ create table if not exists payouts (
   checkout_id text,
   amount_ngn numeric,
   status text not null,
-  busha_transfer_id text unique,
+  partner_transfer_id text unique,
   detail jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Provider-neutral column names (older databases used the partner's name). Safe to run on every start,
+-- and by two cold starts at once: a column that is already renamed is skipped.
+do $$ begin
+  begin alter table merchants rename column busha_recipient_id to partner_recipient_id; exception when undefined_column then null; end;
+  begin alter table deposits rename column busha_id to partner_ref; exception when undefined_column then null; end;
+  begin alter table payouts rename column busha_transfer_id to partner_transfer_id; exception when undefined_column then null; end;
+end $$;
 update payouts p set checkout_id = p.checkout_id || ':dup:' || p.id
   where p.checkout_id is not null and p.checkout_id not like '%:dup:%' and exists (
     select 1 from payouts o where o.checkout_id = p.checkout_id and o.id <> p.id
-      and ((o.busha_transfer_id is not null and p.busha_transfer_id is null)
-        or ((o.busha_transfer_id is null) = (p.busha_transfer_id is null) and o.created_at < p.created_at)
-        or ((o.busha_transfer_id is null) = (p.busha_transfer_id is null) and o.created_at = p.created_at and o.id < p.id)));
+      and ((o.partner_transfer_id is not null and p.partner_transfer_id is null)
+        or ((o.partner_transfer_id is null) = (p.partner_transfer_id is null) and o.created_at < p.created_at)
+        or ((o.partner_transfer_id is null) = (p.partner_transfer_id is null) and o.created_at = p.created_at and o.id < p.id)));
 create unique index if not exists payouts_checkout on payouts(checkout_id);
 alter table deposits add column if not exists seen_payer text;
 alter table merchants add column if not exists password_hash text;
@@ -191,7 +214,7 @@ async function connect(): Promise<Runner> {
     const db = g.__pglite;
     run = async (text, params = []) => (await db.query<Row>(text, params)).rows;
   }
-  for (const stmt of SCHEMA.split(";").map((s) => s.trim()).filter(Boolean)) await run(stmt);
+  for (const stmt of statements(SCHEMA)) await run(stmt);
   return run;
 }
 

@@ -8,9 +8,9 @@ import { linksChanged } from "./seller-shell";
 import { Busy, button, Card, field, IconCheck, IconRate, IconTag, IconWallet, Stat, StatGrid } from "./ui";
 import { useFlash } from "@/lib/use-flash";
 
-/** Busha refuses USDC deposits below this (seen as "amount is less than the minimum 2 USDC"). */
-const BUSHA_MIN_USDC = 2;
-/** Busha quotes at its own rate, which has run about 7% above Coingecko's, so warn with about 5% to spare. */
+/** The partner refuses USDC deposits below this (seen as "amount is less than the minimum 2 USDC"). */
+const PARTNER_MIN_USDC = 2;
+/** The partner quotes at its own rate, which has run about 7% above Coingecko's, so warn with about 5% to spare. */
 const MIN_HEADROOM = 1.12;
 
 type Prices = Record<AssetCode, { fiat: number; usd: number; updatedAt: number }>;
@@ -187,11 +187,11 @@ export function CreateLinkForm() {
         )}
       </Card>
 
-      {p && pay("USDC") > 0 && pay("USDC") < BUSHA_MIN_USDC * MIN_HEADROOM ? (
+      {p && pay("USDC") > 0 && pay("USDC") < PARTNER_MIN_USDC * MIN_HEADROOM ? (
         <p className="text-[13px] text-red flash">
-          Buyers may not be able to pay this in USDC: Busha takes at least {BUSHA_MIN_USDC} USDC per payment, at its own rate. Keep the total above about{" "}
+          Buyers may not be able to pay this in USDC: our conversion partner takes at least {PARTNER_MIN_USDC} USDC per payment, at its own rate. Keep the total above about{" "}
           {sym}
-          {n(Math.ceil((BUSHA_MIN_USDC * MIN_HEADROOM * p.USDC.fiat) / (currency === "NGN" ? 100 : 1)) * (currency === "NGN" ? 100 : 1), 0)}.
+          {n(Math.ceil((PARTNER_MIN_USDC * MIN_HEADROOM * p.USDC.fiat) / (currency === "NGN" ? 100 : 1)) * (currency === "NGN" ? 100 : 1), 0)}.
         </p>
       ) : null}
 

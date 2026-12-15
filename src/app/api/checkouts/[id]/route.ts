@@ -4,12 +4,12 @@ import { getMerchant } from "@/lib/session";
 
 /**
  * What the buyer's page needs, polled every few seconds: the checkout, the current deposit address and
- * its status (checked with Busha and on Solana), and Coingecko's live prices for the coin picker.
+ * its status (checked with the partner and on Solana), and Coingecko's live prices for the coin picker.
  */
 export async function GET(_req: Request, ctx: RouteContext<"/api/checkouts/[id]">) {
   const c0 = await getCheckout((await ctx.params).id);
   if (!c0) return Response.json({ error: "This payment link doesn't exist." }, { status: 404 });
-  // Busha, Solana and Coingecko are all asked at the same time.
+  // The partner, Solana and Coingecko are all asked at the same time.
   const [{ checkout: c, deposit }, m, images, openMarket] = await Promise.all([
     refreshCheckout(c0).catch(() => ({ checkout: c0, deposit: null })),
     getMerchant(c0.merchant),
