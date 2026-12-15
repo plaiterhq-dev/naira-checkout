@@ -92,7 +92,7 @@ function HeroArt({ photos, handle }: { photos: { id: string; url: string; title:
         <a
           key={p.id}
           href={`/s/${handle}/p/${p.id}`}
-          className={`lift block overflow-hidden rounded-3xl border border-line bg-card ${shown.length === 4 ? "aspect-square" : "aspect-[4/3]"}`}
+          className={`lift shadow-none! block overflow-hidden rounded-3xl border border-line bg-card ${shown.length === 4 ? "aspect-square" : "aspect-[4/3]"}`}
           aria-label={p.title}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

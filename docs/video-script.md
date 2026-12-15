@@ -115,7 +115,7 @@ Notes for re-recording:
 
 **Screen:** The demo store again, ending on "Data by Coingecko API" in the corner.
 
-> Checkout. A storefront where anyone can take crypto, without touching crypto.
+> Checkout. A payment gateway where anyone can take crypto, without touching crypto.
 >
 > Data by Coingecko API.
 
