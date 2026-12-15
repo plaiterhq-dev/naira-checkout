@@ -10,7 +10,7 @@ export async function GET() {
 
 const HANDLE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
-/** Update store name, handle, default currency and default markup. */
+/** Update store name, tagline, handle, default currency and default markup. */
 export async function PATCH(req: Request) {
   const me = await currentMerchant();
   if (!me) return Response.json({ error: "Sign in first." }, { status: 401 });
@@ -18,6 +18,7 @@ export async function PATCH(req: Request) {
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
 
   const name = typeof b.name === "string" ? b.name.trim().slice(0, 60) : me.name;
+  const tagline = typeof b.tagline === "string" ? b.tagline.trim().replace(/\s+/g, " ").slice(0, 160) : me.tagline;
   const handle = typeof b.handle === "string" ? b.handle.trim().toLowerCase() : me.handle;
   if (handle && !HANDLE.test(handle)) {
     return Response.json({ error: "Store address: 3 to 32 letters, numbers or dashes." }, { status: 400 });
@@ -30,8 +31,8 @@ export async function PATCH(req: Request) {
     if (taken.length) return Response.json({ error: "That store address is taken." }, { status: 409 });
   }
   await q(
-    "update merchants set name = $2, handle = $3, currency = $4, markup_pct = $5 where id = $1",
-    [me.id, name || null, handle || null, currency, markup],
+    "update merchants set name = $2, handle = $3, currency = $4, markup_pct = $5, tagline = $6 where id = $1",
+    [me.id, name || null, handle || null, currency, markup, tagline || null],
   );
   return Response.json({ merchant: await getMerchant(me.id) });
 }

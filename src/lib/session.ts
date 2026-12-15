@@ -22,6 +22,8 @@ export type Merchant = {
   email: string;
   handle: string | null;
   name: string | null;
+  /** A line or two about the store for its storefront, or null for the default. */
+  tagline: string | null;
   currency: CurrencyCode;
   markup_pct: number;
   busha_recipient_id: string | null;
@@ -208,6 +210,7 @@ export function toMerchant(row: Record<string, unknown>, demo = false): Merchant
     email: String(row.email),
     handle: s("handle"),
     name: s("name"),
+    tagline: s("tagline"),
     currency: isCurrency(row.currency) ? row.currency : "NGN",
     markup_pct: Number(row.markup_pct ?? 0),
     busha_recipient_id: s("busha_recipient_id"),

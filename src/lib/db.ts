@@ -144,6 +144,8 @@ update payouts p set checkout_id = p.checkout_id || ':dup:' || p.id
 create unique index if not exists payouts_checkout on payouts(checkout_id);
 alter table deposits add column if not exists seen_payer text;
 alter table merchants add column if not exists password_hash text;
+-- A line or two about the store, shown in its storefront's hero.
+alter table merchants add column if not exists tagline text;
 create table if not exists sign_in_failures (
   email text not null,
   at timestamptz not null default now()

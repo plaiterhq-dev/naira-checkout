@@ -78,12 +78,12 @@ export function LocalPrice({ amount, currency, className }: { amount: number; cu
 }
 
 /** "Show prices in" picker for the store page. */
-export function CurrencyPicker() {
+export function CurrencyPicker({ compact = false }: { compact?: boolean }) {
   const [cur, choose] = useBuyerCurrency();
   if (!cur) return null;
   return (
     <label className="inline-flex items-center gap-2 text-[14px] text-faint">
-      Show prices in
+      <span className={compact ? "sr-only" : undefined}>Show prices in</span>
       <select
         value={cur}
         onChange={(e) => isCurrency(e.target.value) && choose(e.target.value)}
@@ -91,7 +91,7 @@ export function CurrencyPicker() {
       >
         {(Object.keys(CURRENCIES) as CurrencyCode[]).map((c) => (
           <option key={c} value={c}>
-            {CURRENCIES[c].name}
+            {compact ? c : CURRENCIES[c].name}
           </option>
         ))}
       </select>

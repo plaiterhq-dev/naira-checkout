@@ -6,8 +6,9 @@ import { LocalPrice } from "./local-price";
 import { MARKUP_MAX_PCT } from "@/lib/quote";
 import { BankCard } from "./bank-card";
 import { useMerchant } from "./merchant";
-import { Busy, button, Card, EmptyState, field, Skeleton, Thiing } from "./ui";
+import { Busy, button, Card, EmptyState, field, IconStore, Skeleton, Thiing } from "./ui";
 import { useFlash } from "@/lib/use-flash";
+import { CopyLinkButton, ShareLinkButton } from "./share-link";
 
 type Product = {
   id: string;
@@ -27,6 +28,7 @@ const send = (url: string, method: string, body?: unknown) =>
 export function StoreManager() {
   const { merchant, setMerchant } = useMerchant();
   const [name, setName] = useState(merchant?.name ?? "");
+  const [tagline, setTagline] = useState(merchant?.tagline ?? "");
   const [handle, setHandle] = useState(merchant?.handle ?? "");
   const [currency, setCurrency] = useState<CurrencyCode>(merchant?.currency ?? "NGN");
   const [markup, setMarkup] = useState(String(merchant?.markup_pct ?? 0));
@@ -58,7 +60,7 @@ export function StoreManager() {
     setSaveMsg("");
     setSaveErr("");
     setSaving(true);
-    const { ok, d } = await send("/api/me", "PATCH", { name, handle, currency, markup_pct: Number(markup) || 0 });
+    const { ok, d } = await send("/api/me", "PATCH", { name, tagline, handle, currency, markup_pct: Number(markup) || 0 });
     setSaving(false);
     if (!ok) setSaveErr(d.error ?? "Couldn't save.");
     else {
@@ -95,15 +97,15 @@ export function StoreManager() {
     if (ok) setProducts((list) => (list ?? []).filter((p) => p.id !== id));
   }
 
-  const storeUrl = merchant?.handle && origin ? `${origin}/s/${merchant.handle}` : "";
-
   return (
     <div className="reveal space-y-10">
+      <StoreLinkCard handle={merchant?.handle ?? null} name={merchant?.name || merchant?.handle || "My store"} origin={origin} />
+
       <BankCard />
 
       <Card title="Your store" info="Buyers see your store name. Your store address is the link you share.">
         <form onSubmit={saveStore} className="p-6 space-y-5">
-          <fieldset disabled={merchant?.demo} className="contents">
+          <fieldset disabled={merchant?.demo} className="min-w-0 space-y-5">
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="block space-y-2">
               <span className="text-[15px] text-muted">Store name</span>
@@ -145,6 +147,18 @@ export function StoreManager() {
               </div>
             </label>
           </div>
+          <label className="block space-y-2">
+            <span className="text-[15px] text-muted">
+              Tagline <span className="text-faint">· shown at the top of your storefront</span>
+            </span>
+            <textarea
+              className={`${field} h-20 py-3 resize-none`}
+              value={tagline}
+              maxLength={160}
+              onChange={(e) => setTagline(e.target.value)}
+              placeholder="Handmade Ankara pieces from Lagos, shipped worldwide."
+            />
+          </label>
           </fieldset>
           {saveErr && <p className="text-[14px] text-red flash">{saveErr}</p>}
           <div className="flex flex-wrap items-center gap-3">
@@ -156,11 +170,6 @@ export function StoreManager() {
               </button>
             )}
             {saveMsg && <span className="text-[14px] text-green flash">{saveMsg}</span>}
-            {storeUrl && (
-              <a href={storeUrl} target="_blank" rel="noreferrer" className="text-[14px] text-muted underline underline-offset-2 hover:text-ink">
-                Open your store
-              </a>
-            )}
           </div>
         </form>
       </Card>
@@ -273,7 +282,9 @@ export function StoreManager() {
                     <LocalPrice amount={p.price} currency={p.currency} className="block text-[13px] text-faint" />
                   </div>
                   {p.description && <p className="text-[13px] text-faint line-clamp-2">{p.description}</p>}
-                  {!merchant?.demo && <div className="mt-auto flex gap-2 pt-1">
+                  <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                    {merchant?.handle && <CopyLinkButton path={`/s/${merchant.handle}/p/${p.id}`} />}
+                    {!merchant?.demo && <>
                     <button
                       className={button.ghost}
                       onClick={() =>
@@ -285,7 +296,8 @@ export function StoreManager() {
                     <button className={button.ghost} disabled={removing.has(p.id)} onClick={() => remove(p.id)}>
                       {removing.has(p.id) ? <Busy>Removing…</Busy> : "Remove"}
                     </button>
-                  </div>}
+                    </>}
+                  </div>
                 </div>
               </div>
             ))}
@@ -293,6 +305,35 @@ export function StoreManager() {
         )}
       </section>
     </div>
+  );
+}
+
+/** The storefront's address, ready to copy, open or share anywhere. */
+function StoreLinkCard({ handle, name, origin }: { handle: string | null; name: string; origin: string }) {
+  const path = handle ? `/s/${handle}` : "";
+  return (
+    <Card title="Your store link" icon={<IconStore />} info="Share this link on Instagram, WhatsApp, X or anywhere. It opens your storefront until you change your store address.">
+      <div className="p-6 space-y-4">
+        {handle ? (
+          <>
+            <div className="flex items-center gap-3 rounded-xl border border-line bg-card px-4 h-11 min-w-0">
+              <span className="truncate text-[15px] text-ink" title={origin + path}>
+                {origin ? `${origin.replace(/^https?:\/\//, "")}${path}` : path}
+              </span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <CopyLinkButton path={path} label="Copy link" className={button.primary} />
+              <a href={path} target="_blank" rel="noreferrer" className={`${button.ghost} whitespace-nowrap`}>
+                View store
+              </a>
+              <ShareLinkButton path={path} title={name} />
+            </div>
+          </>
+        ) : (
+          <p className="text-[15px] text-muted">Choose a store address below and save. Your link appears here, ready to copy and share.</p>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -380,12 +421,12 @@ function PhotoPicker({
 }
 
 /** The product's image, or a shopping bag when it has none. */
-export function ProductImage({ url, alt = "" }: { id?: string; url: string | null; alt?: string }) {
+export function ProductImage({ url, alt = "", eager = false }: { id?: string; url: string | null; alt?: string; eager?: boolean }) {
   return (
     <div className="aspect-[16/10] bg-card overflow-hidden">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+        <img src={url} alt={alt} loading={eager ? "eager" : "lazy"} className="h-full w-full object-cover" />
       ) : (
         <div className="h-full w-full grid place-items-center">
           <Thiing name="shoppingBag" size={112} />

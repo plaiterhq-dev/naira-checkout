@@ -9,6 +9,7 @@ export type MerchantView = {
   email: string;
   handle: string | null;
   name: string | null;
+  tagline: string | null;
   currency: CurrencyCode;
   markup_pct: number;
   busha_recipient_id: string | null;

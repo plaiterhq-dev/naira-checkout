@@ -1,80 +1,104 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { one } from "@/lib/db";
-import { formatMoney } from "@/lib/currencies";
-import { CurrencyPicker, LocalPrice } from "@/components/local-price";
 import { listProducts } from "@/lib/products";
-import { toMerchant } from "@/lib/session";
-import { BuyButton } from "@/components/buy-button";
-import { ProductImage } from "@/components/store-manager";
-import { Attribution, Dot, EmptyState, Logo, TopBar } from "@/components/ui";
-import { WalletAvatar } from "@/components/wallet-avatar";
+import { loadStore, storeName, storeTagline } from "@/lib/store";
+import { HowToPay, ProductCard, StoreFooter, StoreHeader } from "@/components/storefront";
+import { button, EmptyState, Thiing } from "@/components/ui";
 
 // Products and prices change, so the store renders per request.
 export const instant = false;
 
-async function load(handle: string) {
-  const row = await one("select * from merchants where handle = $1", [handle.toLowerCase()]);
-  return row ? toMerchant(row) : null;
-}
-
 export async function generateMetadata({ params }: PageProps<"/s/[handle]">): Promise<Metadata> {
-  const m = await load((await params).handle);
-  return { title: m ? m.name || m.handle || "Store" : "Store" };
+  const m = await loadStore((await params).handle);
+  if (!m) return { title: "Store" };
+  return { title: storeName(m), description: storeTagline(m), openGraph: { title: storeName(m), description: storeTagline(m) } };
 }
 
 export default async function StorefrontPage({ params }: PageProps<"/s/[handle]">) {
-  const { handle } = await params;
-  const m = await load(handle);
-  if (!m || !m.handle) notFound();
+  const m = await loadStore((await params).handle);
+  if (!m) notFound();
   const products = await listProducts(m.id);
+  const photos = products.filter((p) => p.imageUrl).slice(0, 4);
 
   return (
     <div className="min-h-screen flex flex-col">
-      <TopBar right={<Attribution />}>
-        <Logo />
-        <span className="hidden sm:contents">
-          <Dot />
-          <span className="text-muted">Pay with USDC, USDT or SOL</span>
-        </span>
-      </TopBar>
-      <main className="reveal flex-1 w-full max-w-[1000px] mx-auto px-5 pt-16 pb-24 space-y-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <WalletAvatar address={m.id} size={48} />
-            <div>
-              <h1 className="text-[24px] leading-tight">{m.name || m.handle}</h1>
-              <p className="text-[15px] text-faint">Prices in {m.currency}, paid in crypto at Coingecko’s live rate</p>
+      <StoreHeader m={m} />
+
+      <main className="reveal flex-1 w-full max-w-[1120px] mx-auto px-5 pt-14 md:pt-20 pb-24 space-y-20 md:space-y-28">
+        {/* Hero */}
+        <section className="grid gap-10 md:grid-cols-2 md:items-center">
+          <div className="space-y-6">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-side px-3 h-8 text-[13px] text-muted">
+              <span className="h-1.5 w-1.5 rounded-full bg-green" aria-hidden />
+              Pay with USDC, USDT or SOL
+            </span>
+            <h1 className="text-[40px] md:text-[56px] leading-[1.05] tracking-[-0.02em]">{storeName(m)}</h1>
+            <p className="text-[17px] text-muted leading-relaxed max-w-[480px]">{storeTagline(m)}</p>
+            <div className="flex flex-wrap gap-3">
+              <a href="#products" className={`${button.primary} h-11 px-5`}>
+                Shop products
+              </a>
+              <a href="#how-to-pay" className={`${button.ghost} h-11 px-5`}>
+                How paying works
+              </a>
+            </div>
+            <p className="text-[14px] text-faint">
+              {products.length} {products.length === 1 ? "product" : "products"} · Prices in {m.currency} · Receipt with every payment
+            </p>
+          </div>
+          <HeroArt photos={photos.map((p) => ({ id: p.id, url: p.imageUrl!, title: p.title }))} handle={m.handle!} />
+        </section>
+
+        {/* Products */}
+        <section id="products" className="scroll-mt-24 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-2">
+              <h2 className="text-[24px] md:text-[28px] leading-tight">Products</h2>
+              <p className="text-[15px] text-muted">Prices are set by the seller. Your own currency shows under each price.</p>
             </div>
           </div>
-          <CurrencyPicker />
-        </div>
-        {products.length === 0 ? (
-          <EmptyState thiing="shop" title="Nothing for sale yet" hint="Check back soon." />
-        ) : (
-          <div className="reveal-list grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((p, i) => {
-              const total = p.price * (1 + m.markup_pct / 100);
-              return (
-                <div key={p.id} style={{ "--i": i } as React.CSSProperties} className="lift rounded-2xl border border-line bg-side overflow-hidden flex flex-col">
-                  <ProductImage id={p.id} url={p.imageUrl} />
-                  <div className="p-5 flex-1 flex flex-col gap-3">
-                    <div className="text-left">
-                      <div className="text-[15px]">{p.title}</div>
-                      <div className="mt-1 text-[15px]">{formatMoney(total, p.currency, total % 1 ? 2 : 0)}</div>
-                      <LocalPrice amount={total} currency={p.currency} className="block text-[13px] text-faint" />
-                    </div>
-                    {p.description && <p className="text-[13px] text-faint">{p.description}</p>}
-                    <div className="mt-auto pt-2">
-                      <BuyButton handle={m.handle!} productId={p.id} />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+          {products.length === 0 ? (
+            <EmptyState thiing="shop" title="Nothing for sale yet" hint="Check back soon." />
+          ) : (
+            <div className="reveal-list grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((p, i) => (
+                <ProductCard key={p.id} m={m} p={p} i={i} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <HowToPay />
       </main>
+
+      <StoreFooter m={m} />
+    </div>
+  );
+}
+
+/** The hero picture: four product photos in an even grid, one large photo, or an illustration when there are none. */
+function HeroArt({ photos, handle }: { photos: { id: string; url: string; title: string }[]; handle: string }) {
+  if (photos.length === 0) {
+    return (
+      <div className="rounded-3xl border border-line bg-side aspect-[4/3] grid place-items-center">
+        <Thiing name="shop" size={180} />
+      </div>
+    );
+  }
+  const shown = photos.length >= 4 ? photos.slice(0, 4) : photos.slice(0, 1);
+  return (
+    <div className={`grid gap-3 ${shown.length === 4 ? "grid-cols-2" : "grid-cols-1"}`}>
+      {shown.map((p) => (
+        <a
+          key={p.id}
+          href={`/s/${handle}/p/${p.id}`}
+          className={`lift block overflow-hidden rounded-3xl border border-line bg-card ${shown.length === 4 ? "aspect-square" : "aspect-[4/3]"}`}
+          aria-label={p.title}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.url} alt={p.title} className="h-full w-full object-cover" />
+        </a>
+      ))}
     </div>
   );
 }
