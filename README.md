@@ -37,7 +37,7 @@ Checkout lets merchants who aren't crypto savvy get paid in crypto without touch
 |---|---|
 | ![Storefront: products priced in naira, each with a buy button](docs/screenshots/store.jpg) | ![Checkout: coin picker, live Busha deposit address, Solana Pay QR code and countdown](docs/screenshots/checkout.jpg) |
 | ![New link: price, markup, and what the buyer pays in each coin at Coingecko's rate](docs/screenshots/new-link.jpg) | ![Payments: totals, payout status and Coingecko's 90-day naira price of USDC](docs/screenshots/payments.jpg) |
-| ![Merchant sign-in with email and password, with the demo account for judges](docs/screenshots/sign-in.jpg) | ![Developer docs for the checkout API and webhooks](docs/screenshots/developers.jpg) |
+| ![Merchant sign-in: one-click demo account for judges, then email and password](docs/screenshots/sign-in.jpg) | ![Developer docs for the checkout API and webhooks](docs/screenshots/developers.jpg) |
 
 ## How Coingecko API is used
 

@@ -1,6 +1,6 @@
 # Demo video script
 
-The script of the demo video, about 2:40 long, under the 3-minute limit. It was recorded from the live site (https://crypto-checkout-murex.vercel.app) with a scripted cursor, then given a voice-over, captions and music. The captions are the voice-over word for word.
+The script of the demo video, about 2:40 long, under the 3-minute limit. It was recorded from the live site (https://crypto-checkout-murex.vercel.app) with a scripted cursor, except the sign-up scene (see below), then given a voice-over, captions and music. The captions are the voice-over word for word.
 
 The thread through the whole video: **a Nigerian merchant who has never touched crypto gets paid in it anyway.** Checkout is shown first as a payment gateway (a store and an API that take payments at scale), with payment links as the one-off option.
 
@@ -8,9 +8,9 @@ Notes for re-recording:
 - Record scenes 8 and 9 in one run (`node record.mjs buyer help`) so the countdown carries on between them.
 - The site runs on Busha production and Solana mainnet. Picking a coin on a checkout asks Busha for a real deposit address, so the buyer scene creates one (nobody pays it; it expires after an hour).
 - The paid and receipt scenes use a real payment made earlier, in USDT, which is why the coin differs from the buyer scene.
-- The sign-up scene needs an email that has no account yet, and the bank and link scenes sign in to that same account. The demo account can't add a bank, and the video doesn't type an account number.
+- New sign-ups are paused on the live site, so the sign-up scene is recorded on a local copy of the app (`BASE=http://localhost:3100 node record.mjs signup`), where sign-up is open. It uses the same email as the bank and link scenes, which sign in to that account on the live site. The demo account can't add a bank, and the video doesn't type an account number.
 - Keep new links at ₦3,500 or more: Busha won't take a deposit under 2 USDC at its own rate.
-- Scene 9 asks the live help box one real question, which is one Claude API call (about a cent). It needs `ANTHROPIC_API_KEY` set in Vercel, which it is. Ask it on the same fresh checkout as scene 8, while the address is live, so the answer knows the coin and the countdown. The answer takes a few seconds: cut most of that wait in the edit so the scene fits 12 seconds.
+- Scene 9 asks the live help chat one real question, which is one Claude API call (about a cent). It needs `ANTHROPIC_API_KEY` set in Vercel, which it is. Ask it on the same fresh checkout as scene 8, while the address is live, so the answer knows the coin and the countdown. The answer takes a few seconds: cut most of that wait in the edit so the scene fits 12 seconds.
 
 ---
 
@@ -28,7 +28,7 @@ Notes for re-recording:
 
 ## 2. The idea · 0:23 to 0:34
 
-**Screen:** The sign-in screen, signed out: "Welcome back", the email field, then "Create an account".
+**Screen:** The sign-in screen, signed out: "Welcome back", with the "Judging Checkout? Open demo" card above the tabs, the email field, then "Create an account".
 
 > Checkout is a payment gateway for sellers like her.
 >
@@ -36,13 +36,13 @@ Notes for re-recording:
 
 ## 3. Sign-up · 0:34 to 0:39
 
-**Screen:** "Create account", on its own page with no app navigation: an email and a password (shown as dots) are typed, then the button is pressed and she lands on the dashboard.
+**Screen:** "Create account", on its own page with no app navigation: an email and a password (shown as dots) are typed, then the button is pressed and she lands on the dashboard, her email and avatar at the bottom of the sidebar. Recorded on a local copy, since new sign-ups are paused on the live site.
 
 > She creates an account with her email and a password, like any other app.
 
 ## 4. The bank account · 0:39 to 0:49
 
-**Screen:** The dashboard's "Add your bank account" banner opens the bank form on the Store page, still in the dashboard. A bank is chosen; the cursor goes to the account number and "Check account". No account number is typed in the video.
+**Screen:** The dashboard's "Add your bank account" banner (its button under the text) opens the bank form on the Store page, still in the dashboard. A bank is chosen; the cursor goes to the account number and "Check account". No account number is typed in the video.
 
 > Next, she adds the bank account her naira goes to.
 >
@@ -58,7 +58,7 @@ Notes for re-recording:
 
 ## 6. The API · 0:58 to 1:09
 
-**Screen:** The Developers page (demo account): "Create a checkout", then "Webhooks".
+**Screen:** The Developers page, in her account: "Create a checkout", then "Webhooks".
 
 > Selling from her own website? The API creates a checkout for every order.
 >
@@ -72,7 +72,7 @@ Notes for re-recording:
 
 ## 8. The buyer pays · 1:16 to 1:41
 
-**Screen:** The store, signed out: Buy on the Zobo drink opens a fresh checkout. USDC is picked, which asks Busha for a live address: the exact amount, the address, the QR code and the countdown. Then the rate against Coingecko's.
+**Screen:** The store, signed out: Buy on the Zobo drink opens a fresh checkout. USDC is picked, which asks Busha for a live address: the exact amount, the address, the QR code and the countdown. Then the rate against Coingecko's. The "Need help paying?" chat button waits at the bottom right.
 
 > Now the buyer, from anywhere. They pick a coin: USDC, USDT or SOL.
 >
@@ -84,7 +84,7 @@ Notes for re-recording:
 
 ## 9. Help while paying · 1:41 to 1:54
 
-**Screen:** The same checkout, scrolled down: "Need help paying?" opens the help box. "How do I pay from my Binance account?" is typed and asked. The answer appears (pick the Solana network, send the same coin, make sure at least the exact amount arrives, before the countdown ends), with "From our help articles" links underneath.
+**Screen:** The same checkout: the "Need help paying?" button at the bottom right opens the help chat over the page. "How do I pay from my Binance account?" is typed and sent. The answer appears (pick the Solana network, send the same coin, make sure at least the exact amount arrives, before the countdown ends), with "From our help articles" links underneath.
 
 > First time paying in crypto? The buyer can just ask, in their own words.
 >
