@@ -1,8 +1,8 @@
 # Demo video script
 
-The script of the demo video, about 2:49 long, under the 3-minute limit. It was recorded from the live site (https://crypto-checkout-murex.vercel.app) with a scripted cursor, except the sign-up scene (see below), then given a voice-over, captions and music. The captions are the voice-over word for word.
+The script of the demo video, about 2:54 long, under the 3-minute limit. It was recorded from the live site (https://crypto-checkout-murex.vercel.app) with a scripted cursor, except the sign-up scene (see below), then given a voice-over, captions and music. The captions are the voice-over word for word.
 
-The thread through the whole video: **a Nigerian merchant who has never touched crypto gets paid in it anyway.** Checkout is shown first as a payment gateway (a storefront and an API that take payments at scale), with payment links as the one-off option.
+The thread through the whole video: **a Nigerian merchant who has never touched crypto gets paid in it anyway.** Checkout is introduced from the start as an AI-powered crypto payment gateway (a storefront and an API that take payments at scale), with payment links as the one-off option.
 
 Notes for re-recording:
 - The site runs on Busha production and Solana mainnet. Picking a coin on a checkout asks Busha for a real deposit address, so the buyer scene creates one (nobody pays it; it expires after an hour).
@@ -25,21 +25,21 @@ Notes for re-recording:
 >
 > So she waits days for international bank transfers, or turns the sale down.
 
-## 2. The idea · 0:23 to 0:37
+## 2. The idea · 0:23 to 0:41
 
 **Screen:** The sign-in screen, signed out: "Welcome back", with the "Judging Checkout? Open demo" card above the tabs, the email field, then "Create an account".
 
-> Checkout is a payment gateway for sellers like her: a storefront, payment links and an API.
+> Checkout is an AI-powered crypto payment gateway for sellers like her: a storefront, payment links, an API, and an assistant that knows her store.
 >
 > Her customers pay in crypto on Solana. She gets naira in her bank. She takes crypto without touching crypto.
 
-## 3. Sign-up · 0:37 to 0:42
+## 3. Sign-up · 0:41 to 0:46
 
 **Screen:** "Create account", on its own page with no app navigation: an email and a password (shown as dots) are typed, then the button is pressed and she lands on the dashboard, her email and avatar at the bottom of the sidebar. Recorded on a local copy, since new sign-ups are paused on the live site.
 
 > She creates an account with her email and a password, like any other app.
 
-## 4. The bank account · 0:42 to 0:52
+## 4. The bank account · 0:46 to 0:56
 
 **Screen:** The dashboard's "Add your bank account" banner (its button under the text) opens the bank form on the Store page, still in the dashboard. A bank is chosen; the cursor goes to the account number and "Check account". No account number is typed in the video.
 
@@ -47,7 +47,7 @@ Notes for re-recording:
 >
 > We check the name on the account before saving it. Until then, payments wait for her.
 
-## 5. The storefront · 0:52 to 1:03
+## 5. The storefront · 0:56 to 1:07
 
 **Screen:** The public store, signed out. "Show prices in" is switched to British pound, so each price shows "about £…" under the naira price.
 
@@ -55,7 +55,7 @@ Notes for re-recording:
 >
 > Buyers abroad see each price in their own currency, at Coingecko's live rate.
 
-## 6. The API · 1:03 to 1:14
+## 6. The API · 1:07 to 1:18
 
 **Screen:** The Developers page, in her account: "Create a checkout", then "Webhooks".
 
@@ -63,13 +63,13 @@ Notes for re-recording:
 >
 > A signed webhook tells her site the moment it's paid. That's payments at scale.
 
-## 7. A payment link · 1:14 to 1:21
+## 7. A payment link · 1:18 to 1:25
 
 **Screen:** The new account's New link page: a title and price are typed, "Create payment link", then "Copy link" ("Copied").
 
 > For a one-off sale, a payment link takes seconds. One tap creates it, another copies it.
 
-## 8. The buyer pays · 1:21 to 1:47
+## 8. The buyer pays · 1:25 to 1:51
 
 **Screen:** The store, signed out: Buy on the Zobo drink opens a fresh checkout. USDC is picked, which asks Busha for a live address: the exact amount, the address, the QR code and the countdown. Then the rate against Coingecko's. Under the checkout, a link to the step-by-step guide for first-time crypto buyers.
 
@@ -81,7 +81,7 @@ Notes for re-recording:
 >
 > The buyer is protected: the rate is checked against Coingecko's. This one beats the market. More than 3% worse, and it's refused.
 
-## 9. A real payment · 1:47 to 2:08
+## 9. A real payment · 1:51 to 2:12
 
 **Screen:** The paid view of a real mainnet payment made earlier: 2.03 USDT for the ₦3,000 Zobo drink, then "Open receipt".
 
@@ -91,19 +91,19 @@ Notes for re-recording:
 >
 > It's converted to naira. In a live store, that goes straight to her bank.
 
-## 10. The receipt · 2:08 to 2:16
+## 10. The receipt · 2:12 to 2:19
 
 **Screen:** The receipt for that payment: the rate and Coingecko's, then the Confirmed on Solana and Network fee rows, and "View on Solscan".
 
 > The buyer gets a receipt: the rate next to Coingecko's, the network fee, and the Solana transaction as proof.
 
-## 11. The merchant's payments · 2:16 to 2:22
+## 11. The merchant's payments · 2:19 to 2:25
 
 **Screen:** The demo account's Payments page: the Coingecko chart and the receipt row, "Held, demo store".
 
 > On her side, it reads like a bank statement. No wallet, no keys.
 
-## 12. Checkout Assist · 2:22 to 2:36
+## 12. Checkout Assist · 2:25 to 2:40
 
 **Screen:** Still on the demo account's Payments page. "Ask Checkout Assist" at the bottom right opens the assistant over the page. "How much have I made this month?" is typed and sent, and the answer comes from the account's real payments and payouts (the Zobo payment, held because the demo has no bank).
 
@@ -111,16 +111,16 @@ Notes for re-recording:
 >
 > It reads her real sales and payouts, so it can tell her what she's made, why a payment is held, or write a product description.
 
-## 13. Close · 2:36 to 2:45
+## 13. Close · 2:40 to 2:51
 
 **Screen:** The demo store again, ending on "Data by Coingecko API" in the corner.
 
-> Checkout. A payment gateway where anyone can take crypto, without touching crypto.
+> Checkout. The AI-powered crypto payment gateway. Anyone can take crypto, without touching crypto.
 >
 > Data by Coingecko API.
 
 The voice says "Check out" here: the text-to-speech voice mispronounces "Checkout" said on its own.
 
-## End card · 2:45 to 2:49
+## End card · 2:51 to 2:54
 
 **Screen:** The Checkout logo on the dark background, with "Powered by Coingecko" faintly under it. No narration.
