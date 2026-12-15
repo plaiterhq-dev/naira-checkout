@@ -1,6 +1,6 @@
 # Demo video script
 
-The script of the demo video, about 2:37 long, under the 3-minute limit. It was recorded from the live site (https://crypto-checkout-murex.vercel.app) with a scripted cursor, then given a voice-over, captions and music. The captions are the voice-over word for word.
+The script of the demo video, about 2:40 long, under the 3-minute limit. It was recorded from the live site (https://crypto-checkout-murex.vercel.app) with a scripted cursor, then given a voice-over, captions and music. The captions are the voice-over word for word.
 
 The thread through the whole video: **a Nigerian merchant who has never touched crypto gets paid in it anyway.** Checkout is shown first as a payment gateway (a store and an API that take payments at scale), with payment links as the one-off option.
 
@@ -119,3 +119,9 @@ Notes for re-recording:
 > Checkout. Anyone can take crypto, without touching crypto.
 >
 > Data by Coingecko API.
+
+The voice says "Check out" here: the text-to-speech voice mispronounces "Checkout" said on its own.
+
+## End card · 2:36 to 2:40
+
+**Screen:** The Checkout logo on the dark background, with "Powered by Coingecko" faintly under it. No narration.
